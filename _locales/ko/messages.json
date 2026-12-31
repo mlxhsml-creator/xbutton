@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "XButton - X 크리에이터 수익 & 인기 게시물 도우미"
+  },
+  "extShortName": {
+    "message": "XButton"
+  },
+  "extDescription": {
+    "message": "x.com 사이드바나 오른쪽 아래에 오리지널 콘텐츠 보상 진행률, 누적·예상 수익, 최근 인기 게시물을 표시합니다. 데이터는 이 기기에만 저장됩니다."
+  },
+  "actionTitle": {
+    "message": "XButton"
+  }
+}

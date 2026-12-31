@@ -1,0 +1,27 @@
+XButton 预热配图清单
+
+以下图片均为界面预览，使用示例数据，图片顶部已标注“非真实账号”。
+
+01. preheat-01-dashboard.png
+    数据面板总览：认证曝光、达标预估、认证粉丝、近期爆款。
+02. preheat-02-dashboard-dark.png
+    深色模式数据面板，适合展示夜间使用场景。
+03. preheat-03-daily-gains.png
+    官方每日增量表：日期、官方累计、当日新增、总粉丝、Excel 导出。
+04. preheat-04-relation.png
+    关系与没回关检测：汇总名单和互关状态。
+05. preheat-05-settings.png
+    小精灵设置：创作设定、自动弹出、快捷入口、评论区巡检、AI 模型。
+06. preheat-06-review.png
+    评论区待回复审查：AI 草稿与风险确认。
+07. preheat-07-theme-teal.png
+    极光青主题面板。
+08. preheat-08-theme-coral.png
+    暖珊瑚主题面板。
+
+建议发布顺序
+1. 先用 01 介绍核心数据面板。
+2. 用 03 展示真实每日增量与 Excel 导出。
+3. 用 04 展示没回关检测。
+4. 用 05、06 展示 AI 写作与评论区审查。
+5. 最后用 02、07、08 展示深色模式与主题配色。

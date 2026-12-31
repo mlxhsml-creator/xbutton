@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "XButton - X クリエイター収益＆バズ投稿アシスト"
+  },
+  "extShortName": {
+    "message": "XButton"
+  },
+  "extDescription": {
+    "message": "x.com のサイドバーや右下に、オリジナルコンテンツ報酬の達成進捗・累計・推定収益と最近のバズ投稿を表示。データはこの端末にのみ保存されます。"
+  },
+  "actionTitle": {
+    "message": "XButton"
+  }
+}

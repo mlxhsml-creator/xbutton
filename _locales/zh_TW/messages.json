@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "X按鈕 - X 創作者收益與熱門貼文助手"
+  },
+  "extShortName": {
+    "message": "X按鈕"
+  },
+  "extDescription": {
+    "message": "在 x.com 側邊欄或右下角顯示原創內容獎勵的達標進度、累計與預估收益，以及近期熱門貼文。資料只存在本機。"
+  },
+  "actionTitle": {
+    "message": "X按鈕"
+  }
+}

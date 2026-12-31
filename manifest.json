@@ -1,0 +1,110 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extName__",
+  "short_name": "__MSG_extShortName__",
+  "version": "0.1.25",
+  "description": "__MSG_extDescription__",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "__MSG_actionTitle__",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://x.com/*",
+    "https://twitter.com/*",
+    "https://api.openai.com/*",
+    "https://api.deepseek.com/*",
+    "https://openrouter.ai/*",
+    "https://api.moonshot.ai/*",
+    "https://api.moonshot.cn/*",
+    "https://dashscope.aliyuncs.com/*",
+    "https://api.siliconflow.cn/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/icon48.png",
+        "icons/icon32.png",
+        "icons/icon128.png",
+        "icons/mood-shock.png",
+        "icons/mood-flex.png",
+        "icons/mood-humble.png",
+        "icons/mood-milestone.png",
+        "icons/mood-omg.png",
+        "icons/mood-mindblown.png",
+        "icons/mood-speechless.png",
+        "icons/mood-hype.png",
+        "icons/tpl-contrarian.png",
+        "icons/tpl-checklist.png",
+        "icons/tpl-quote.png",
+        "icons/tpl-story.png"
+      ],
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ]
+    }
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "js": [
+        "src/page/xct-signer.js",
+        "src/page/net-tap.js",
+        "src/page/grok-client.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://twitter.com/*"
+      ],
+      "js": [
+        "src/core/tz.js",
+        "src/core/parse.js",
+        "src/core/estimate.js",
+        "src/core/relation.js",
+        "src/core/threshold.js",
+        "src/core/xlsx.js",
+        "src/core/radar.js",
+        "src/core/benchmarks.js",
+        "src/core/copilot.js",
+        "src/core/ai-brain.js",
+        "src/core/reply-guard.js",
+        "src/core/store.js",
+        "src/core/log.js",
+        "src/content/styles.js",
+        "src/core/lang-ja.js",
+        "src/core/lang-tw.js",
+        "src/core/lang-ko.js",
+        "src/content/view.js",
+        "src/content/qr.js",
+        "src/content/share.js",
+        "src/content/main.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "default_locale": "en"
+}
