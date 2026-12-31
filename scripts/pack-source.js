@@ -23,7 +23,7 @@ function walk(dir, out) {
     const rel = path.relative(ROOT, full).replace(/\\/g, '/');
     if (fs.statSync(full).isDirectory()) {
       if (!EXCLUDE_DIRS.has(name)) walk(full, out);
-    } else if (name !== '.DS_Store' && !name.endsWith('.pyc')) {
+    } else if (name !== '.DS_Store' && !name.endsWith('.pyc') && !name.endsWith('.miora')) {
       out.push({ full, rel });
     }
   }
