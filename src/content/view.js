@@ -397,7 +397,8 @@
       if (live.today.isColdSplitStart && expToday.trackedSum > total) {
         total = expToday.trackedSum;
       }
-      const share = resolveRefShare(daily, m.sincePayout);
+      const shareInfo = resolveRefShare(daily, m.sincePayout);
+      const share = shareInfo ? shareInfo.share : null;
       // 认证曝光：当日官方日级数据一到（daily 里已有该日 impV 明细），直接用官方真值；
       // 否则才退回按近期认证占比估算。逐小时回填本身不带认证标记，无法在日数据出来前给出真值。
       const dayRow = daily && daily[live.today.date];
@@ -415,6 +416,8 @@
         date: live.today.date,
         total,
         share,
+        shareWindow: shareInfo ? shareInfo.windowDays : 0,
+        shareDays: shareInfo ? shareInfo.days : 0,
         estVerified,
         verifiedExact,
         prevDate: live.today.prevDate,
@@ -475,19 +478,57 @@
     return m;
   }
 
+  /**
+   * 参考认证占比：官方日级数据按「近 7 天指数衰减加权」计算（越近权重越大，半衰期 2 天）。
+   * 7 天窗口官方总曝光不足 2 万时自动退到 14 天（半衰期 4 天），仍不足退到 30 天（半衰期 7 天）；
+   * 完全没有官方日数据时才退回本结算周期累计占比。
+   * 返回 { share, windowDays, halfLife, totalImp, days } 或 null。
+   */
   function resolveRefShare(daily, since) {
-    let share = since && since.share != null ? since.share : null;
-    if (share == null) {
-      const end = E.lastDay(daily);
-      if (end) {
-        const from = E.addDays(end, -6);
-        const to = E.addDays(end, 1);
-        const tot = E.sumRange(daily, from, to, 'imp');
-        const ver = E.sumRange(daily, from, to, 'impV');
-        if (tot.sum > 0) share = ver.sum / tot.sum;
+    const WINDOWS = [
+      { days: 7, halfLife: 2, minImp: 20000 },
+      { days: 14, halfLife: 4, minImp: 20000 },
+      { days: 30, halfLife: 7, minImp: 0 },
+    ];
+    // 锚点取最后一个有曝光数据的官方日（避开 parseOverview 补零的空日）
+    const end = daily && typeof daily === 'object'
+      ? Object.keys(daily).filter((d) => daily[d] && Number(daily[d].imp) > 0).sort().pop()
+      : null;
+    const calc = (win) => {
+      let wSum = 0;
+      let vSum = 0;
+      let totalImp = 0;
+      let days = 0;
+      for (let k = 0; k < win.days; k++) {
+        const row = daily[E.addDays(end, -k)];
+        if (!row) continue;
+        const imp = Number(row.imp) || 0;
+        const impV = row.impV != null && Number.isFinite(Number(row.impV)) ? Number(row.impV) : null;
+        if (imp <= 0 || impV == null) continue;
+        const w = Math.pow(2, -k / win.halfLife);
+        wSum += w * imp;
+        vSum += w * impV;
+        totalImp += imp;
+        days++;
       }
+      if (!days || wSum <= 0) return null;
+      return { share: vSum / wSum, windowDays: win.days, halfLife: win.halfLife, totalImp, days };
+    };
+    if (end) {
+      let last = null;
+      for (const win of WINDOWS) {
+        const r = calc(win);
+        if (r) {
+          last = r;
+          if (r.totalImp >= win.minImp) return r;
+        }
+      }
+      if (last && last.totalImp > 0) return last;
     }
-    return share;
+    if (since && since.share != null) {
+      return { share: since.share, windowDays: 0, halfLife: 0, totalImp: 0, days: 0 };
+    }
+    return null;
   }
 
   /** 今日实时总曝光（来自 X hourly_backfill）及按近期认证占比估算的今日认证曝光 */
@@ -497,7 +538,8 @@
     if (!days.length) return null;
     const date = days[days.length - 1];
     const total = Number(recent[date]) || 0;
-    const share = resolveRefShare(daily, since);
+    const shareInfo = resolveRefShare(daily, since);
+    const share = shareInfo ? shareInfo.share : null;
     const dayRow = daily && daily[date];
     const officialVerified = dayRow && dayRow.impV != null && Number(dayRow.impV) > 0
       ? Math.max(0, Number(dayRow.impV) || 0)
@@ -511,7 +553,7 @@
       ? daily[prevDate].imp
       : (recent && recent[prevDate] != null ? Number(recent[prevDate]) || 0 : null);
     const changePct = prevTotal != null && prevTotal > 0 ? (total - prevTotal) / prevTotal : null;
-    return { date, total, share, estVerified, verifiedExact, prevDate, prevTotal, prevIsSameTime: false, changePct };
+    return { date, total, share, shareWindow: shareInfo ? shareInfo.windowDays : 0, shareDays: shareInfo ? shareInfo.days : 0, estVerified, verifiedExact, prevDate, prevTotal, prevIsSameTime: false, changePct };
   }
 
   /** 本期（正在累计、计入下一笔发放）的总曝光与认证曝光：从上期周二截止的次日起算 */
@@ -766,16 +808,16 @@
     const todayTip = tip(L(`今日实时曝光 · ${fmtDay(td.date)}`, `Today live · ${fmtDay(td.date)}`), [
       [L('今日总曝光', 'Total today'), td.total.toLocaleString('en-US'), true],
       td.estVerified != null && [L(vExact ? '认证曝光（官方）' : '估算认证曝光', vExact ? 'Verified (official)' : 'Est. verified'), vExact ? td.estVerified.toLocaleString('en-US') : L(`约 ${td.estVerified.toLocaleString('en-US')}`, `~${td.estVerified.toLocaleString('en-US')}`), true],
-      !vExact && sharePct != null && [L('参考认证占比', 'Ref. verified share'), `${sharePct}%`],
+      !vExact && sharePct != null && [L('参考认证占比', 'Ref. verified share'), `${sharePct}%${td.shareWindow ? ` · ${L(`近 ${td.shareWindow} 天加权${td.shareDays && td.shareDays < td.shareWindow ? `（有效 ${td.shareDays} 天）` : ''}`, `weighted ${td.shareWindow}d${td.shareDays && td.shareDays < td.shareWindow ? ` (${td.shareDays}d with data)` : ''}`)}` : ''}`],
       td.prevTotal != null && [L(td.prevIsSameTime ? '昨日同期曝光' : '昨日总曝光', td.prevIsSameTime ? 'Same time yesterday' : 'Yesterday total'), fmtCountK(td.prevTotal)],
       td.changePct != null && [L(td.prevIsSameTime ? '较昨日同期' : '较昨日', td.prevIsSameTime ? 'vs same time yesterday' : 'vs yesterday'), (td.changePct >= 0 ? '+' : '') + Math.round(td.changePct * 100) + '%'],
     ], L(
       vExact
         ? '认证曝光已采用 X 官方当日数据（精确值）；X 官方日级数据通常晚 1–2 天更新，到达后会自动从估算切换为官方真值。点击打开 X 官方数据分析页。'
-        : 'X 逐小时回填只更新总曝光、不区分认证用户；官方日级数据到达前，认证曝光按近期认证占比估算（约值），到达后会自动切换为官方真值。点击打开 X 官方数据分析页。',
+        : 'X 逐小时回填只更新总曝光、不区分认证用户；官方日级数据到达前，认证曝光按近 7 天加权认证占比估算（越近权重越高，数据不足时自动退到 14/30 天），到达后会自动切换为官方真值。点击打开 X 官方数据分析页。',
       vExact
         ? "Verified views now use X's official daily figure (exact). X publishes daily verified data 1–2 days late; this card auto-switches from estimate to the official figure once available. Click to open X Analytics."
-        : "X hourly backfill updates total views only, without splitting verified users. Until the official daily figure arrives (1–2 day lag), verified views are estimated from your recent share. Click to open X Analytics."
+        : "X hourly backfill updates total views only, without splitting verified users. Until the official daily figure arrives (1–2 day lag), verified views are estimated from a 7-day recency-weighted verified share (falls back to 14/30 days when data is thin). Click to open X Analytics."
     ));
     const pctTag = !vExact && sharePct != null ? `<span class="trend-v-pct">${L(`（${sharePct}%）`, ` (${sharePct}%)`)}</span>` : '';
     const estLine = td.estVerified != null

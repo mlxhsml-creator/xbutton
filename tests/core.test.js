@@ -1581,8 +1581,22 @@ test('有今日实时曝光时左侧展示今日总曝光与估算认证曝光�
   assert.equal(mZh.today.total, 44379);
   assert.equal(mZh.today.prevTotal, 29391);
   assert.ok(Math.abs(mZh.today.changePct - (44379 - 29391) / 29391) < 1e-9);
-  assert.ok(Math.abs(mZh.today.share - mZh.sincePayout.share) < 1e-9);
-  assert.equal(mZh.today.estVerified, Math.round(44379 * mZh.sincePayout.share));
+  // 近 7 天指数衰减加权（半衰期 2 天）：最后一天 27.9%，此前 6 天各 18%
+  let expW = 0;
+  let expV = 0;
+  for (let k = 0; k < 7; k++) {
+    const w = Math.pow(2, -k / 2);
+    const imp = k === 0 ? 29391 : 180000;
+    const impV = k === 0 ? 8204 : 32400;
+    expW += w * imp;
+    expV += w * impV;
+  }
+  const expShare = expV / expW;
+  assert.equal(mZh.today.shareWindow, 7);
+  assert.equal(mZh.today.shareDays, 7);
+  assert.ok(Math.abs(mZh.today.share - expShare) < 1e-9);
+  assert.equal(mZh.today.estVerified, Math.round(44379 * expShare));
+  assert.ok(mZh.today.share > mZh.sincePayout.share, '最近一天占比更高时，加权占比应高于整期平均');
 
   const estFmt = mZh.today.estVerified.toLocaleString('en-US');
   const sharePct = Math.round(mZh.today.share * 100);
@@ -2987,4 +3001,37 @@ test('互动数字存档功能已彻底移除，且加载时清理旧数据', ()
   assert.ok(!/item\('archive'|renderArchiveTab|tabArchive|archive-prev|data-xbutton-arch-num/.test(view + main), '面板与页面不应有存档入口/补回');
   assert.ok(!/\.arc-head|\.arc-table|\.arc-row/.test(styles), '不应残留存档面板样式');
   assert.ok(store.includes('delete a.engagementArchive') && store.includes("s.panelTab === 'archive'"), '加载时应清理旧存档数据并重置面板页签');
+});
+
+test('参考认证占比按近 7 天指数加权；曝光样本不足自动退到 14/30 天', () => {
+  const now = Date.parse('2026-12-16T12:00:00Z');
+  // 14 天里前 13 天占比 10%，最后一天降到 5% → 近因加权应明显低于整期平均
+  const daily = {};
+  for (let i = 0; i < 14; i++) {
+    const d = E.addDays('2026-12-01', i);
+    const isLast = i === 13;
+    daily[d] = { imp: 100000, impV: isLast ? 5000 : 10000 };
+  }
+  let a = S.emptyAccount('me');
+  a = S.mergeOverview(a, { daily, recent: { '2026-12-15': 20000 } }, now);
+  const m = V.buildModel(a, Object.assign({}, S.DEFAULT_SETTINGS, { lang: 'zh', timezone: 'UTC' }), now);
+  assert.equal(m.today.shareWindow, 7);
+  assert.equal(m.today.shareDays, 7);
+  assert.ok(m.today.share < 0.094 && m.today.share > 0.05, `加权占比应贴近最近的 5%：${m.today.share}`);
+  assert.equal(m.today.estVerified, Math.round(m.today.total * m.today.share));
+  // 整期简单平均会是 9.64% 左右，加权应低于它
+  assert.ok(m.today.share < 0.0964 - 1e-4, '应低于整期简单平均 9.64%');
+
+  // 小账号：近 7 天总曝光 17,500（< 2 万）但 14 天有 35,000 → 自动用 14 天窗口
+  const small = {};
+  for (let i = 0; i < 14; i++) small[E.addDays('2026-12-01', i)] = { imp: 2500, impV: 250 };
+  let b = S.emptyAccount('small');
+  b = S.mergeOverview(b, { daily: small, recent: { '2026-12-15': 500 } }, now);
+  const mb = V.buildModel(b, Object.assign({}, S.DEFAULT_SETTINGS, { lang: 'zh', timezone: 'UTC' }), now);
+  assert.equal(mb.today.shareWindow, 14);
+  assert.equal(mb.today.shareDays, 14);
+  assert.ok(Math.abs(mb.today.share - 0.1) < 1e-9);
+  // 提示里带上加权口径说明
+  const html = V.render(mb, { collapsed: false });
+  assert.ok(html.includes('近 14 天加权'));
 });
