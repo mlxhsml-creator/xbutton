@@ -138,11 +138,11 @@ test('面板不再显示调试版本号（versionTag / ver-tag 已移除）', ()
   assert.ok(!/\.ver-tag/.test(css), 'styles.js 不应再有 .ver-tag 样式');
 });
 
-test('版本号已升到 0.1.31（manifest 与 package 同步）', () => {
+test('版本号已升到 0.1.32（manifest 与 package 同步）', () => {
   const mf = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-  assert.equal(mf.version, '0.1.31');
-  assert.equal(pkg.version, '0.1.31');
+  assert.equal(mf.version, '0.1.32');
+  assert.equal(pkg.version, '0.1.32');
 });
 
 test('品牌区恢复纯净（无版本 wrap，品牌名强制不换行）', () => {

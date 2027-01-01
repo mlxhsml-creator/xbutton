@@ -6443,7 +6443,7 @@
       badge.className = `xbutton-vel-badge t-${insight.tier}`
         + (target.insertMode === 'prependRight' ? ' xbutton-in-right' : '')
         + (target.isQuoted ? ' xbutton-in-quoted' : '');
-      badge.setAttribute('aria-label', `${insight.viewsLabel || insight.velocityLabel} 浏览量 · ${insight.velocityLabel}`);
+      badge.setAttribute('aria-label', `${insight.viewsLabel || insight.velocityLabel} ${V.L('浏览量', 'Views')} · ${insight.velocityLabel}`);
       if (badge.dataset.xbuttonVelKey !== velKey) {
         badge.dataset.xbuttonVelKey = velKey;
         badge.innerHTML = V.renderVelocityBadgeInner(insight);

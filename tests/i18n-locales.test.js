@@ -81,6 +81,22 @@ function assertLocale(lang, tag, html, opts) {
     assert.ok(RE.vi.test(t), `${where}: 应包含越南语声调字符`);
     assert.ok(!RE.han.test(t) && !RE.kana.test(t) && !RE.hangul.test(t), `${where}: 不应串入中/日/韩文字`);
   }
+  // 属性值（title / aria-label / placeholder / alt / data-tip）同样是用户可见文案，单独查一遍
+  const attrRe = /\b(?:title|aria-label|placeholder|alt|data-tip)="([^"]*)"/g;
+  let am;
+  while ((am = attrRe.exec(String(html || '')))) {
+    const a = am[1].replace(LANG_NAMES, ' ').replace(/&[a-z#0-9]+;/gi, ' ');
+    if (!a.trim()) continue;
+    if (lang === 'en' || lang === 'ko' || lang === 'vi') {
+      assert.ok(!RE.han.test(a), `${where}: 属性值残留中文（${am[0].slice(0, 70)}）`);
+    }
+    if (lang === 'ja' || lang === 'vi') {
+      assert.ok(!RE.hangul.test(a), `${where}: 属性值串入韩文（${am[0].slice(0, 70)}）`);
+    }
+    if (lang === 'vi') {
+      assert.ok(!RE.kana.test(a), `${where}: 属性值串入假名（${am[0].slice(0, 70)}）`);
+    }
+  }
 }
 
 function dailyUntil(endDay, imp, impV) {
@@ -385,6 +401,23 @@ test('静态文案覆盖：view.js / main.js 中所有 L(中文, 英文) 的英�
     }
   }
   assert.deepEqual(missing, [], '所有静态 L(zh, en) 文案都应有越南语翻译');
+});
+
+test('注入到 x.com 的元素属性（setAttribute 的 aria-label / title）不得直出未翻译中文', () => {
+  const bad = [];
+  const re = /setAttribute\(\s*'(aria-label|title)'\s*,\s*(`[^`]*`|'[^']*'|"[^"]*")/g;
+  for (const rel of ['src/content/main.js', 'src/content/view.js', 'src/content/share.js']) {
+    const src = fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
+    let m;
+    while ((m = re.exec(src))) {
+      const lit = m[2];
+      if (RE.han.test(lit) && !/V\.L\(|V\.LC\(|(?<![A-Za-z0-9_$.])L\(/.test(lit)) {
+        const line = src.slice(0, m.index).split('\n').length;
+        bad.push(`${rel}:${line} ${lit.slice(0, 80)}`);
+      }
+    }
+  }
+  assert.deepEqual(bad, [], '属性文案需走 V.L()/V.LC()，否则非中文语种会看到中文');
 });
 
 test('语言解析：7 个设置值、页面语言/浏览器语言 auto 识别与非法值兜底', () => {
