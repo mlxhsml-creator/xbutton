@@ -581,8 +581,23 @@
     return acct;
   }
 
+  /** 新装用户首次启动的默认时区：越南语环境预选胡志明市（UTC+7），其余保持 UTC 对齐 X 官方日口径 */
+  function timezoneForFreshSettings(lang) {
+    return lang === 'vi' ? 'Asia/Ho_Chi_Minh' : 'UTC';
+  }
+
+  /** 是否已有保存过的设置（用于区分全新安装与老用户升级） */
+  async function hasStoredSettings() {
+    try {
+      const r = await chrome.storage.local.get('settings');
+      return !!(r && r.settings);
+    } catch (e) {
+      return false;
+    }
+  }
+
   const api = {
-    emptyAccount, mergeOverview, recordSurgeDay, mergeContent, mergeArticleTitles, mergeOcr, recordPostSnaps, recordTodayTrace, mergeRadarData, mergeBenchmarkData, saveTopFormula, updateRateLimit, load, save, update, loadSettings, saveSettings, loadAiKey, saveAiKey, loadLastHandle, saveLastHandle, clearAll, DEFAULT_SETTINGS,
+    emptyAccount, mergeOverview, recordSurgeDay, mergeContent, mergeArticleTitles, mergeOcr, recordPostSnaps, recordTodayTrace, mergeRadarData, mergeBenchmarkData, saveTopFormula, updateRateLimit, load, save, update, loadSettings, saveSettings, loadAiKey, saveAiKey, loadLastHandle, saveLastHandle, clearAll, DEFAULT_SETTINGS, timezoneForFreshSettings, hasStoredSettings,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.XP = Object.assign(root.XP || {}, { store: api });

@@ -738,3 +738,15 @@ test('分享海报文案：各语种均可生成全部模板，简繁本地化�
     V.setLang('zh');
   }
 });
+
+test('新装默认时区：越南语预选胡志明市，其余语言仍 UTC；老用户 auto 迁移逻辑保留', () => {
+  assert.equal(S.timezoneForFreshSettings('vi'), 'Asia/Ho_Chi_Minh');
+  for (const l of ['zh', 'tw', 'en', 'ja', 'ko']) assert.equal(S.timezoneForFreshSettings(l), 'UTC');
+  // 预选值本身必须是合法 IANA 时区，并能被 resolveTimezone 原样采用
+  assert.equal(TZ.resolveTimezone(S.timezoneForFreshSettings('vi'), { lang: 'vi' }), 'Asia/Ho_Chi_Minh');
+  assert.equal(TZ.resolveTimezone(S.timezoneForFreshSettings('en'), { lang: 'en' }), 'UTC');
+  // 启动逻辑：全新安装走 timezoneForFreshSettings；已有设置的历史 auto 仍迁移到 UTC
+  const mainSrc = fs.readFileSync(path.join(__dirname, '..', 'src/content/main.js'), 'utf8');
+  assert.ok(/if\s*\(!hadSettings\)\s*tzFix\.timezone\s*=\s*S\.timezoneForFreshSettings\(V\.resolveLang\(s\.lang\)\)/.test(mainSrc), '新装应按时区预选逻辑写入');
+  assert.ok(/else if\s*\(s && \(!s\.timezone \|\| s\.timezone === 'auto'\)\)\s*tzFix\.timezone = 'UTC'/.test(mainSrc), '老用户 auto 仍迁移 UTC');
+});

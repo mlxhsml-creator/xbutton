@@ -6975,10 +6975,12 @@
 
   (async () => {
     logEvent('info', 'boot', { path: location.pathname });
-    let [s, cachedHandle] = await Promise.all([S.loadSettings(), S.loadLastHandle()]);
+    let [s, cachedHandle, hadSettings] = await Promise.all([S.loadSettings(), S.loadLastHandle(), S.hasStoredSettings()]);
     // 时区默认对齐 X 的 UTC 日口径：历史 auto / 空值一次性迁移到 UTC；手动选过的具体时区保持不动。
+    // 全新安装：语言识别为越南语时时区预选 Asia/Ho_Chi_Minh（UTC+7），其余语言仍默认 UTC。
     const tzFix = {};
-    if (s && (!s.timezone || s.timezone === 'auto')) tzFix.timezone = 'UTC';
+    if (!hadSettings) tzFix.timezone = S.timezoneForFreshSettings(V.resolveLang(s.lang));
+    else if (s && (!s.timezone || s.timezone === 'auto')) tzFix.timezone = 'UTC';
     if (Object.keys(tzFix).length) s = await S.saveSettings(tzFix);
     settings = s;
     ui.collapsed = !!settings.collapsed;
