@@ -294,26 +294,42 @@
   function collectGain(m, state) {
     const V_ = V();
     if (m && m.lang && typeof V_.setLang === 'function') V_.setLang(m.lang);
-    const raw = (m && m.threshold && Array.isArray(m.threshold.series)) ? m.threshold.series : [];
+    const th = m && m.threshold;
+    // 与弹窗「每日增量表」同源：优选用按天合并了曝光与粉丝的 tableSeries，回退到旧的结构。
+    const raw = (th && Array.isArray(th.tableSeries))
+      ? th.tableSeries
+      : ((th && Array.isArray(th.series)) ? th.series : []);
     // 弹窗里最新在前；海报时间线按日期升序（旧→新）更符合阅读习惯。
     const series = raw.slice().sort((a, b) => String(a.day).localeCompare(String(b.day)));
     const latest = series.length ? series[series.length - 1] : null;
-    const cur = (m && m.threshold && m.threshold.current != null) ? m.threshold.current : (latest ? latest.value : null);
-    const target = (m && m.threshold && m.threshold.target != null) ? m.threshold.target : (m && m.progress && m.progress.verified && m.progress.verified.target != null ? m.progress.verified.target : null);
+    const valueRows = series.filter((r) => r.value != null && Number.isFinite(Number(r.value)));
+    const latestVal = valueRows.length ? valueRows[valueRows.length - 1] : null;
+    const cur = (th && th.current != null) ? th.current : (latestVal ? latestVal.value : null);
+    const target = (th && th.target != null) ? th.target : (m && m.progress && m.progress.verified && m.progress.verified.target != null ? m.progress.verified.target : null);
     // 已记录天数里的首末净增：最后一条有 gain 就用它，否则用相邻两天差。
-    const lastGain = latest && latest.gain != null ? latest.gain : (series.length >= 2 ? latest.value - series[series.length - 2].value : null);
+    const lastGain = latestVal && latestVal.gain != null
+      ? latestVal.gain
+      : (valueRows.length >= 2 ? valueRows[valueRows.length - 1].value - valueRows[valueRows.length - 2].value : null);
     const maxGain = series.reduce((mx, r) => (r.gain != null && r.gain > mx ? r.gain : mx), 0);
     const tz = (m && m.tz) || (V_ && typeof V_.getTimezone === 'function' ? V_.getTimezone() : null);
-    const rows = series.map((r) => ({
-      day: r.day,
-      dayLabel: V_.fmtDay(r.day),
-      value: r.value,
-      valueLabel: V_.fmtCountK(r.value),
-      gain: r.gain,
-      gainLabel: r.gain == null ? L('基线', 'Baseline') : `${r.gain > 0 ? '+' : r.gain < 0 ? '−' : ''}${V_.fmtCountK(Math.abs(r.gain))}`,
-      isUp: r.gain != null && r.gain > 0,
-      isDown: r.gain != null && r.gain < 0,
-    }));
+    const rows = series.map((r) => {
+      const f = r.followers != null && Number.isFinite(Number(r.followers)) ? Number(r.followers) : null;
+      const hasValue = r.value != null && Number.isFinite(Number(r.value));
+      return {
+        day: r.day,
+        dayLabel: V_.fmtDay(r.day),
+        value: hasValue ? Number(r.value) : null,
+        valueLabel: hasValue ? V_.fmtCountK(r.value) : '—',
+        gain: r.gain,
+        gainLabel: r.gain == null
+          ? (hasValue ? L('基线', 'Baseline') : '—')
+          : `${r.gain > 0 ? '+' : r.gain < 0 ? '−' : ''}${V_.fmtCountK(Math.abs(r.gain))}`,
+        isUp: r.gain != null && r.gain > 0,
+        isDown: r.gain != null && r.gain < 0,
+        followers: f,
+        followersLabel: f != null ? V_.fmtCount(f) : '—',
+      };
+    });
     return {
       cardType: 'gain',
       handle: m.handle,
@@ -1754,14 +1770,16 @@
     const rows = pm.rows;
     shadowCard(g, cx, pm.ty, cw, pm.tableCh, 36);
     const colDate = px;
-    const colCum = px + 400;
-    const colGain = rightX;
+    const colCum = px + 330;
+    const colGain = px + 600;
+    const colFoll = rightX;
     g.fillStyle = MUTE;
     font(g, 22, 700);
     g.fillText(L('日期', 'Date'), colDate, pm.ty + 50);
     g.textAlign = 'right';
     g.fillText(L('官方累计', 'Official total'), colCum, pm.ty + 50);
     g.fillText(L('当日新增', 'Daily gain'), colGain, pm.ty + 50);
+    g.fillText(L('总粉丝', 'Total followers'), colFoll, pm.ty + 50);
     g.textAlign = 'left';
     g.strokeStyle = LINE;
     g.lineWidth = 2;
@@ -1785,12 +1803,15 @@
       font(g, i === rows.length - 1 ? 28 : 26, i === rows.length - 1 ? 800 : 600);
       g.fillText(r.dayLabel, colDate, midY);
       g.textAlign = 'right';
-      g.fillStyle = INK;
+      g.fillStyle = r.value == null ? MUTE : INK;
       font(g, 28, 700);
       g.fillText(r.valueLabel, colCum, midY);
       g.fillStyle = r.isUp ? '#00a36c' : r.isDown ? '#d62456' : MUTE;
       font(g, 28, 800);
       g.fillText(r.gainLabel, colGain, midY);
+      g.fillStyle = r.followers == null ? MUTE : INK;
+      font(g, i === rows.length - 1 ? 28 : 26, i === rows.length - 1 ? 800 : 600);
+      g.fillText(r.followersLabel || '—', colFoll, midY);
       g.textAlign = 'left';
     });
 

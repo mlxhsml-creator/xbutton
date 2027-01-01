@@ -94,3 +94,67 @@ test('share.js 已接入 collectGain / drawGainCard / gain 分派，且增量卡
   const gainBranch = sjs.match(/if \(pm\.isGain\) \{[\s\S]*?\n    \}/)[0];
   assert.equal(/drawFooter/.test(gainBranch), false, '增量卡片不应绘制二维码导流');
 });
+
+test('增量表分享卡带总粉丝列：优先 tableSeries，逐日粉丝与缺失显示 —', () => {
+  const m = {
+    handle: 'TestUser',
+    displayName: 'Tester',
+    avatar: null,
+    followers: 5369,
+    verifiedFollowers: 3396,
+    lang: 'zh',
+    threshold: {
+      current: 153300,
+      target: 500000,
+      series: [
+        { day: '2026-12-29', value: 138300, gain: 8600 },
+        { day: '2026-12-30', value: 148100, gain: 9800 },
+        { day: '2026-12-31', value: 151200, gain: 3100 },
+        { day: '2027-01-01', value: 153300, gain: 2100 },
+      ],
+      tableSeries: [
+        { day: '2026-12-29', value: 138300, gain: 8600, followers: 5187 },
+        { day: '2026-12-30', value: 148100, gain: 9800, followers: 5233 },
+        { day: '2026-12-31', value: 151200, gain: 3100, followers: 5347 },
+        { day: '2027-01-01', value: 153300, gain: 2100, followers: 5369 },
+      ],
+    },
+  };
+  const d = Share.collectGain(m, {});
+  assert.equal(d.rows.length, 4);
+  assert.deepEqual(d.rows.map((r) => r.followers), [5187, 5233, 5347, 5369], '逐日总粉丝来自 tableSeries');
+  assert.deepEqual(d.rows.map((r) => r.followersLabel), ['5,187', '5,233', '5,347', '5,369']);
+  assert.equal(d.lastGain, 2100);
+  assert.equal(d.maxGain, 9800);
+
+  // 缺粉丝的日子显示 —，且不编造
+  const m2 = JSON.parse(JSON.stringify(m));
+  m2.threshold.tableSeries = [
+    { day: '2026-12-31', value: 151200, gain: 3100, followers: 5347 },
+    { day: '2027-01-01', value: 153300, gain: 2100, followers: null },
+  ];
+  const d2 = Share.collectGain(m2, {});
+  assert.equal(d2.rows[0].followers, 5347);
+  assert.equal(d2.rows[1].followers, null);
+  assert.equal(d2.rows[1].followersLabel, '—');
+
+  // 只有粉丝没有曝光的日期也能成行，曝光显示 —，不污染增量统计
+  const m3 = JSON.parse(JSON.stringify(m));
+  m3.threshold.tableSeries = [
+    { day: '2026-12-31', value: 151200, gain: 3100, followers: 5347 },
+    { day: '2027-01-01', value: null, gain: null, followers: 5369 },
+  ];
+  const d3 = Share.collectGain(m3, {});
+  assert.equal(d3.rows[1].valueLabel, '—');
+  assert.equal(d3.rows[1].gainLabel, '—');
+  assert.equal(d3.rows[1].followersLabel, '5,369');
+  assert.equal(d3.lastGain, 3100, '无曝光的日子不改变最近一次曝光增量');
+});
+
+test('增量表分享海报绘制总粉丝列，表头含「总粉丝」', () => {
+  const sjs = fs.readFileSync(path.join(__dirname, '..', 'src', 'content', 'share.js'), 'utf8');
+  const fn = sjs.slice(sjs.indexOf('function drawGainCard'), sjs.indexOf('async function draw(d)'));
+  assert.match(fn, /L\('总粉丝', 'Total followers'\)/);
+  assert.match(fn, /r\.followersLabel/);
+  assert.match(fn, /colFoll/);
+});
