@@ -1119,6 +1119,14 @@
   const BREAKDOWN_CACHE_MAX = 60;
   const breakdownCache = new Map();
 
+  function mergeVerifyCache(prevKind, prevType, node) {
+    const next = { kind: (node && node.authorVerifiedKind) || 'unknown', type: Number(node && node.authorVerifiedType) || 0 };
+    if (C && typeof C.mergeAuthorVerification === 'function') {
+      return C.mergeAuthorVerification({ kind: prevKind || 'unknown', type: prevType || 0 }, next);
+    }
+    return { kind: next.kind, type: next.type, verified: next.kind !== 'unknown' && next.kind !== 'none' };
+  }
+
   function recordFeedMetrics(tweets) {
     if (!Array.isArray(tweets) || !tweets.length) return false;
     let changed = false;
@@ -1131,12 +1139,14 @@
       if (!views) continue;
       const prev = feedMetricsCache.get(id);
       if (prev) feedMetricsCache.delete(id);
+      const fv = mergeVerifyCache(prev && prev.authorVerifiedKind, prev && prev.authorVerifiedType, t);
       const merged = {
         id,
         authorHandle: t.authorHandle || (prev && prev.authorHandle) || '',
         authorName: t.authorName || (prev && prev.authorName) || '',
-        authorVerifiedKind: t.authorVerifiedKind || (prev && prev.authorVerifiedKind) || '',
-        authorVerifiedType: t.authorVerifiedType != null ? t.authorVerifiedType : (prev && prev.authorVerifiedType),
+        authorVerifiedKind: fv.kind,
+        authorVerifiedType: fv.type,
+        authorVerified: fv.verified,
         text: (t.text && (!prev || !prev.text || t.text.length >= prev.text.length)) ? t.text : (prev && prev.text) || '',
         translatedText: t.translatedText || (prev && prev.translatedText) || '',
         translatedLang: t.translatedLang || (prev && prev.translatedLang) || '',
@@ -1165,12 +1175,16 @@
     const id = String(node.id);
     const prev = tweetMetaCache.get(id);
     if (prev) tweetMetaCache.delete(id);
+    const fv = mergeVerifyCache(prev && prev.authorVerifiedKind, prev && prev.authorVerifiedType, node);
     tweetMetaCache.set(id, Object.assign({}, prev || {}, node, {
       text: node.text || (prev && prev.text) || '',
       translatedText: node.translatedText || (prev && prev.translatedText) || '',
       translatedLang: node.translatedLang || (prev && prev.translatedLang) || '',
       authorHandle: node.authorHandle || (prev && prev.authorHandle) || '',
       authorName: node.authorName || (prev && prev.authorName) || '',
+      authorVerified: fv.verified,
+      authorVerifiedKind: fv.kind,
+      authorVerifiedType: fv.type,
       inReplyToStatusId: node.inReplyToStatusId || (prev && prev.inReplyToStatusId) || '',
       inReplyToScreenName: node.inReplyToScreenName || (prev && prev.inReplyToScreenName) || '',
       conversationId: node.conversationId || (prev && prev.conversationId) || '',

@@ -2978,6 +2978,7 @@ b { font-weight: 700; }
 .rel-v.g { background: rgba(245,179,1,.16); color: #b8860b; }
 .rel-v.y { background: rgba(139,152,165,.16); color: var(--mute); }
 .rel-v.n { background: rgba(139,152,165,.16); color: var(--mute); }
+.rel-v.unk { background: transparent; color: var(--mute); box-shadow: inset 0 0 0 1px rgba(139,152,165,.45); }
 .rel-utag { font-size: 10px; font-weight: 700; white-space: nowrap; }
 .rel-utag.removed { color: var(--bad); }
 .rel-utag.added { color: var(--ok); }

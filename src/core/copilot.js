@@ -1672,20 +1672,65 @@
     };
   }
 
-  /** 作者认证类型归一：gold / blue / gray / none（与 radar.classifyVerification 同规则） */
+  /** 取第一个明确布尔值（区分 true / false / 字段缺失） */
+  function pickTriState() {
+    for (let i = 0; i < arguments.length; i++) {
+      const v = arguments[i];
+      if (v === true || v === false) return v;
+    }
+    return null;
+  }
+
+  const VERIFY_KIND_RANK = { unknown: 0, none: 1, gray: 2, gold: 2, blue: 3 };
+
+  /**
+   * 作者认证类型归一：blue / gold / gray / none / unknown
+   * - blue：X Premium 蓝标（is_blue_verified=true、ext_is_blue_verified=true 或 verified_type=1）
+   * - gold / gray：官方机构（verified_type 2 / 3 / 4，或 is_blue_verified=false 但 verified=true 的旧认证号）
+   * - none：抓到的字段明确表示无认证
+   * - unknown：作者字段或认证字段缺失——不能据此断言「非蓝V」
+   * 与 radar.classifyVerification 同规则
+   */
   function classifyAuthorVerification(uRes, uLegacy) {
     uRes = uRes || {};
     uLegacy = uLegacy || {};
-    const rawType = uRes.verified_type != null ? uRes.verified_type : uLegacy.verified_type;
+    const resLegacy = (uRes.legacy && typeof uRes.legacy === 'object') ? uRes.legacy : {};
+    const resCore = (uRes.core && typeof uRes.core === 'object') ? uRes.core : {};
+    const rawType = uRes.verified_type != null ? uRes.verified_type
+      : (resLegacy.verified_type != null ? resLegacy.verified_type : uLegacy.verified_type);
     const tNum = Number(rawType);
     const type = Number.isFinite(tNum) && tNum > 0 ? tNum : 0;
-    const blueFlag = !!(uRes.is_blue_verified || (uRes.legacy && uRes.legacy.is_blue_verified) || uLegacy.is_blue_verified);
-    const legacyV = !!(uLegacy.verified || (uRes.legacy && uRes.legacy.verified) || uRes.verified);
+    const blueFlag = pickTriState(
+      uRes.is_blue_verified,
+      resLegacy.is_blue_verified,
+      resCore.is_blue_verified,
+      uRes.ext_is_blue_verified,
+      resLegacy.ext_is_blue_verified,
+      uLegacy.is_blue_verified,
+      uLegacy.ext_is_blue_verified
+    );
+    const verifiedFlag = pickTriState(uRes.verified, resLegacy.verified, resCore.verified, uLegacy.verified);
     let kind = 'none';
     if (type === 2) kind = 'gold';
     else if (type === 3 || type === 4) kind = 'gray';
-    else if (type === 1 || blueFlag || legacyV) kind = 'blue';
-    return { verified: kind !== 'none', kind, type };
+    else if (type === 1) kind = 'blue';
+    else if (blueFlag === true) kind = 'blue';
+    else if (blueFlag === false) kind = verifiedFlag === true ? 'gold' : 'none';
+    else if (verifiedFlag === true) kind = 'blue'; // 蓝标字段缺失时的旧数据兜底
+    else if (verifiedFlag === false) kind = 'none';
+    else if (rawType != null && rawType !== '' && Number(rawType) === 0) kind = 'none';
+    else kind = 'unknown';
+    return { verified: kind === 'blue' || kind === 'gold' || kind === 'gray', kind, type };
+  }
+
+  /** 合并两次采集到的认证信息：确定的结论优先于 unknown；明确的蓝标最优先保留 */
+  function mergeAuthorVerification(prev, next) {
+    const pk = prev && VERIFY_KIND_RANK[prev.kind] != null ? prev.kind : 'unknown';
+    const nk = next && VERIFY_KIND_RANK[next.kind] != null ? next.kind : 'unknown';
+    if (nk === 'unknown') return { kind: pk, type: (prev && prev.type) || 0, verified: pk !== 'unknown' && pk !== 'none' };
+    if (pk === 'blue' && nk !== 'blue') return { kind: pk, type: (prev && prev.type) || 0, verified: true };
+    const type = (next && next.type) || (prev && prev.type) || 0;
+    return { kind: nk, type, verified: nk !== 'none' };
   }
 
   function extractGraphTweetNode(result) {
@@ -1747,6 +1792,11 @@
     const saveNode = (node) => {
       if (!node || !node.id) return;
       const prev = byId.get(node.id);
+      const prevAv = prev ? { kind: prev.authorVerifiedKind, type: prev.authorVerifiedType } : null;
+      const nextAv = { kind: node.authorVerifiedKind, type: node.authorVerifiedType };
+      const mergedAv = prev
+        ? mergeAuthorVerification(prevAv, nextAv)
+        : { kind: nextAv.kind || 'unknown', type: nextAv.type || 0, verified: node.authorVerified === true };
       if (!prev || (node.text && node.text.length > (prev.text || '').length)) {
         byId.set(node.id, Object.assign({}, prev || {}, node, {
           text: node.text || (prev && prev.text) || '',
@@ -1755,15 +1805,20 @@
           authorHandle: node.authorHandle || (prev && prev.authorHandle) || '',
           authorName: node.authorName || (prev && prev.authorName) || '',
           authorAvatar: node.authorAvatar || (prev && prev.authorAvatar) || '',
-          authorVerified: node.authorVerified != null ? node.authorVerified : !!((prev && prev.authorVerified)),
-          authorVerifiedKind: node.authorVerifiedKind || (prev && prev.authorVerifiedKind) || 'none',
-          authorVerifiedType: node.authorVerifiedType != null ? node.authorVerifiedType : ((prev && prev.authorVerifiedType) || 0),
+          authorVerified: mergedAv.verified,
+          authorVerifiedKind: mergedAv.kind,
+          authorVerifiedType: mergedAv.type,
           createdAt: node.createdAt || (prev && prev.createdAt) || 0,
           inReplyToStatusId: node.inReplyToStatusId || (prev && prev.inReplyToStatusId) || '',
           inReplyToScreenName: node.inReplyToScreenName || (prev && prev.inReplyToScreenName) || '',
           conversationId: node.conversationId || (prev && prev.conversationId) || '',
           quotedStatusId: node.quotedStatusId || (prev && prev.quotedStatusId) || '',
         }));
+      } else if (prev) {
+        // 文本未变时也要合并认证信息，避免后一次残缺抓包覆盖已知结论
+        prev.authorVerified = mergedAv.verified;
+        prev.authorVerifiedKind = mergedAv.kind;
+        prev.authorVerifiedType = mergedAv.type;
       }
     };
 
@@ -2218,6 +2273,8 @@
     findInlineReplyComposerTargets,
     extractTweetFromContainer,
     extractTweetGraphFromJson,
+    classifyAuthorVerification,
+    mergeAuthorVerification,
     resolveThreadContext,
     extractThreadContextFromTargets,
     getTemplatesForMode,

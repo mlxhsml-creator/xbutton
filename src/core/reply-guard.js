@@ -180,6 +180,33 @@
     }
   }
 
+  const VERIFY_RANK = { unknown: 0, none: 1, gray: 2, gold: 2, blue: 3 };
+  const VERIFY_KINDS = ['blue', 'gold', 'gray', 'none', 'unknown'];
+
+  /** 归一作者认证：缺字段 → unknown（不能断言非蓝V） */
+  function normalizeVerifyKind(kind, verifiedFlag, typeVal) {
+    let k = String(kind || '').toLowerCase();
+    if (VERIFY_KINDS.indexOf(k) < 0) k = '';
+    const t = Number(typeVal) || 0;
+    if (!k) {
+      if (t === 2) k = 'gold';
+      else if (t === 3 || t === 4) k = 'gray';
+      else if (t === 1) k = 'blue';
+      else if (verifiedFlag === true) k = 'blue';
+      else if (verifiedFlag === false) k = 'none';
+      else k = 'unknown';
+    }
+    return k;
+  }
+
+  function pickBetterVerify(kindA, typeA, kindB, typeB) {
+    const ra = VERIFY_RANK[kindA] != null ? VERIFY_RANK[kindA] : 0;
+    const rb = VERIFY_RANK[kindB] != null ? VERIFY_RANK[kindB] : 0;
+    if (ra > rb) return { kind: kindA, type: typeA || typeB || 0 };
+    if (rb > ra) return { kind: kindB, type: typeB || typeA || 0 };
+    return { kind: kindA, type: typeA || typeB || 0 };
+  }
+
   function collectUnrepliedCandidates(opts) {
     const o = opts || {};
     const acct = o.acct || {};
@@ -207,12 +234,32 @@
       ? [...o.tweets.values()]
       : (Array.isArray(o.tweets) ? o.tweets : []);
     const byId = new Map();
+    const authorVerify = new Map();
     for (const tw of rawTweets) {
       if (!tw || !tw.id) continue;
       const tid = String(tw.id);
       const prev = byId.get(tid);
-      if (!prev || String(tw.text || '').length > String(prev.text || '').length) {
+      const twKind = normalizeVerifyKind(tw.authorVerifiedKind, tw.authorVerified, tw.authorVerifiedType);
+      if (!prev) {
         byId.set(tid, tw);
+      } else {
+        const prevKind = normalizeVerifyKind(prev.authorVerifiedKind, prev.authorVerified, prev.authorVerifiedType);
+        const keepNewText = String(tw.text || '').length > String(prev.text || '').length;
+        const winner = keepNewText ? tw : prev;
+        const better = pickBetterVerify(twKind, Number(tw.authorVerifiedType) || 0, prevKind, Number(prev.authorVerifiedType) || 0);
+        // 文本取更完整的一份，认证信息取更确定的一份，避免残缺抓包把蓝V洗成非蓝V
+        const merged = Object.assign({}, winner, {
+          authorVerifiedKind: better.kind,
+          authorVerifiedType: better.type,
+          authorVerified: better.kind === 'blue' || better.kind === 'gold' || better.kind === 'gray',
+        });
+        byId.set(tid, merged);
+      }
+      const aLow = String(tw.authorHandle || '').replace(/^@+/, '').toLowerCase();
+      if (aLow) {
+        const prevA = authorVerify.get(aLow);
+        const curA = pickBetterVerify(twKind, Number(tw.authorVerifiedType) || 0, prevA ? prevA.kind : 'unknown', prevA ? prevA.type : 0);
+        authorVerify.set(aLow, curA);
       }
       if (myLow && String(tw.authorHandle || '').toLowerCase() === myLow && tw.inReplyToStatusId) {
         repliedByMeToIds.add(String(tw.inReplyToStatusId));
@@ -257,11 +304,11 @@
         || ''
       ).trim();
 
-      const rawKind = String(tw.authorVerifiedKind || '').toLowerCase();
       const vType = Number(tw.authorVerifiedType) || 0;
-      let vKind = (rawKind === 'blue' || rawKind === 'gold' || rawKind === 'gray') ? rawKind : 'none';
-      if (vKind === 'none' && vType > 0) vKind = vType === 2 ? 'gold' : (vType === 3 || vType === 4 ? 'gray' : 'blue');
-      if (vKind === 'none' && tw.authorVerified === true) vKind = 'blue';
+      let vKind = normalizeVerifyKind(tw.authorVerifiedKind, tw.authorVerified, vType);
+      // 同一作者在别的推文节点上确认过认证的，补到这条评论上
+      const authorKnown = authorVerify.get(authorLow);
+      if (authorKnown && VERIFY_RANK[authorKnown.kind] > VERIFY_RANK[vKind]) vKind = authorKnown.kind;
       const authorBlue = vKind === 'blue';
 
       eligible.push({
@@ -269,7 +316,7 @@
         authorHandle: author,
         authorName: String(tw.authorName || author).trim(),
         authorAvatar: String(tw.authorAvatar || '').trim(),
-        authorVerified: vKind !== 'none',
+        authorVerified: vKind === 'blue' || vKind === 'gold' || vKind === 'gray',
         authorVerifiedKind: vKind,
         authorVerifiedType: vType,
         authorBlue,

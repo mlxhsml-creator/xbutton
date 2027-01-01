@@ -54,25 +54,51 @@
     return id ? String(id) : '';
   }
 
+  function pickTriState() {
+    for (let i = 0; i < arguments.length; i++) {
+      const v = arguments[i];
+      if (v === true || v === false) return v;
+    }
+    return null;
+  }
+
   /**
    * 认证类型分类（供账号徽章使用）。X 的字段不统一，按优先级归一：
-   * - gold：政府/官方组织认证（verified_type=2/3，或 legacy.is_blue_verified=false 但 verified=true 的旧组织号）
-   * - blue：Premium 蓝V（is_blue_verified=true 或 verified_type=1）
-   * - gray：仅显示 V 但类型未知（旧认证但无蓝标）
-   * - none：未认证
-   * 返回 { kind, type }，kind ∈ gold|blue|gray|none。
+   * - blue：Premium 蓝V（is_blue_verified=true、ext_is_blue_verified=true 或 verified_type=1）
+   * - gold：政府/官方组织认证（verified_type=2，或 is_blue_verified=false 但 verified=true 的旧组织号）
+   * - gray：仅显示 V 但类型未知（verified_type=3/4）
+   * - none：字段明确为未认证
+   * - unknown：作者/认证字段缺失，无法判断
+   * 返回 { kind, type }，kind ∈ blue|gold|gray|none|unknown。
    */
   function classifyVerification(uRes, legacy) {
     uRes = uRes || {};
     legacy = legacy || {};
-    const rawType = uRes.verified_type != null ? uRes.verified_type : legacy.verified_type;
+    const resLegacy = (uRes.legacy && typeof uRes.legacy === 'object') ? uRes.legacy : {};
+    const resCore = (uRes.core && typeof uRes.core === 'object') ? uRes.core : {};
+    const rawType = uRes.verified_type != null ? uRes.verified_type
+      : (resLegacy.verified_type != null ? resLegacy.verified_type : legacy.verified_type);
     const type = Number.isFinite(Number(rawType)) && Number(rawType) > 0 ? Number(rawType) : 0;
-    const blue = !!(uRes.is_blue_verified || (uRes.legacy && uRes.legacy.is_blue_verified) || legacy.is_blue_verified);
-    const legacyV = !!(legacy.verified || (uRes.legacy && uRes.legacy.verified) || uRes.verified);
+    const blue = pickTriState(
+      uRes.is_blue_verified,
+      resLegacy.is_blue_verified,
+      resCore.is_blue_verified,
+      uRes.ext_is_blue_verified,
+      resLegacy.ext_is_blue_verified,
+      legacy.is_blue_verified,
+      legacy.ext_is_blue_verified
+    );
+    const legacyV = pickTriState(legacy.verified, resLegacy.verified, resCore.verified, uRes.verified);
     let kind = 'none';
     if (type === 2) kind = 'gold';
     else if (type === 3 || type === 4) kind = 'gray';
-    else if (type === 1 || blue || legacyV) kind = 'blue';
+    else if (type === 1) kind = 'blue';
+    else if (blue === true) kind = 'blue';
+    else if (blue === false) kind = legacyV === true ? 'gold' : 'none';
+    else if (legacyV === true) kind = 'blue';
+    else if (legacyV === false) kind = 'none';
+    else if (rawType != null && rawType !== '' && Number(rawType) === 0) kind = 'none';
+    else kind = 'unknown';
     return { kind, type };
   }
 
@@ -93,7 +119,7 @@
       handle: String(legacy.screen_name || core.screen_name || core.screenName || '').trim(),
       name: String(legacy.name || core.name || '').trim(),
       avatar: typeof avatar === 'string' && avatar.startsWith('http') ? avatar : '',
-      verified: !!(uRes.is_blue_verified || legacy.verified),
+      verified: v.kind === 'blue' || v.kind === 'gold' || v.kind === 'gray',
       verifiedKind: v.kind,
       verifiedType: v.type,
       followers: Number(legacy.followers_count) || 0,
@@ -222,7 +248,7 @@
       authorName: user.name || authorHandle,
       authorAvatar: user.avatar || '',
       authorVerified: !!user.verified,
-      authorVerifiedKind: user.verifiedKind || 'none',
+      authorVerifiedKind: user.verifiedKind || 'unknown',
       authorVerifiedType: user.verifiedType || 0,
       authorUserId: user.userId || '',
       authorFollowers: user.followers || 0,

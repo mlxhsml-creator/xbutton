@@ -4422,13 +4422,29 @@
               <button type="button" class="rg-regen-btn" data-act="rg-regen-one" data-v="${esc(it.id)}"${cardDisabled ? ' disabled' : ''}>${L('重写', 'Rewrite')}</button>
             </div>`)
           : '';
+        const vkRaw = String(it.authorVerifiedKind || '').toLowerCase();
+        const vk = isBlue ? 'blue'
+          : (vkRaw === 'gold' || vkRaw === 'gray') ? vkRaw
+            : (vkRaw === 'unknown' || (vkRaw === '' && it.authorBlue !== false && it.authorBlue !== true)) ? 'unknown'
+              : 'none';
+        const vLabel = vk === 'blue' ? L('蓝V', 'Blue')
+          : vk === 'gold' ? L('金V', 'Gold')
+            : vk === 'gray' ? L('灰V', 'Gray')
+              : vk === 'unknown' ? L('认证未知', 'Auth unknown')
+                : L('非蓝V', 'Non-Blue');
+        const vTitle = vk === 'blue' ? L('X Premium 认证账号（蓝V）', 'X Premium verified account')
+          : vk === 'gold' ? L('官方/政府认证账号（金V，不计入蓝V）', 'Government/official verified (Gold, not Blue)')
+            : vk === 'gray' ? L('灰V认证账号，不计入蓝V', 'Gray verified account, not Blue')
+              : vk === 'unknown' ? L('未采集到该作者的认证字段，暂无法判断', 'Author verification data not captured — cannot tell')
+                : L('已确认非蓝V账号', 'Confirmed not a Blue verified account');
+        const vCls = vk === 'blue' ? 'b' : vk === 'gold' ? 'g' : vk === 'gray' ? 'y' : vk === 'unknown' ? 'unk' : 'n';
         return `<div class="rg-card dec-${esc(dec)}${isBlue ? ' is-blue' : ''}${it.sendStatus ? ` status-${esc(it.sendStatus)}` : ''}" data-rg-card="${esc(it.id)}">
           <div class="rg-card-main">
             <div class="rg-card-top">
               <div class="rg-author">
                 ${avaHtml}
                 <div class="rg-author-meta">
-                  <b>${esc(it.authorName || it.authorHandle)}<span class="rel-v ${isBlue ? 'b' : 'n'}" title="${isBlue ? esc(L('X Premium 认证账号（蓝V）', 'X Premium verified account')) : esc(L('非蓝V账号', 'Not a Blue verified account'))}">${isBlue ? L('蓝V', 'Blue') : L('非蓝V', 'Non-Blue')}</span></b>
+                  <b>${esc(it.authorName || it.authorHandle)}<span class="rel-v ${vCls}" title="${esc(vTitle)}">${esc(vLabel)}</span></b>
                   <span>@${esc(it.authorHandle)}${timeStr ? ` · ${esc(timeStr)}` : ''}</span>
                 </div>
               </div>

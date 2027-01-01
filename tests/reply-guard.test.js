@@ -652,3 +652,85 @@ test('评论审查卡片显示蓝V/非蓝V标签与「仅选蓝V」按钮', () =
     V.setLang('zh');
   }
 });
+
+test('蓝V判定不把「字段缺失」当非蓝V：未知、明确未认证、旧机构认证分开处理', () => {
+  const C = require('../src/core/copilot.js');
+  const R = require('../src/core/radar.js');
+  // 作者对象里完全没有认证字段 → unknown，而不是 none
+  const unk = C.classifyAuthorVerification({ legacy: { screen_name: 'someone' } }, {});
+  assert.equal(unk.kind, 'unknown');
+  assert.equal(unk.verified, false);
+  assert.equal(R.classifyVerification({ legacy: { screen_name: 'someone' } }, {}).kind, 'unknown');
+  // 明确 is_blue_verified=false 且无旧认证 → none
+  assert.equal(C.classifyAuthorVerification({ is_blue_verified: false }, {}).kind, 'none');
+  // 旧式机构认证：verified=true 但蓝标明确为 false → 非蓝（gold）
+  assert.equal(C.classifyAuthorVerification({ is_blue_verified: false, verified: true }, {}).kind, 'gold');
+  // v1.1 接口的 ext_is_blue_verified 也认
+  assert.equal(C.classifyAuthorVerification({ ext_is_blue_verified: true }, {}).kind, 'blue');
+  // 合并时后一次残缺抓包不能把蓝V洗成未知/非蓝V
+  const merged = C.mergeAuthorVerification({ kind: 'blue', type: 0 }, { kind: 'unknown', type: 0 });
+  assert.equal(merged.kind, 'blue');
+  assert.equal(C.mergeAuthorVerification({ kind: 'unknown', type: 0 }, { kind: 'none', type: 0 }).kind, 'none');
+
+  // 同一推文先完整抓包（蓝V）、后残缺抓包（无作者字段）→ 仍保持蓝V
+  const mk = (withUser) => {
+    const result = {
+      rest_id: 't9',
+      legacy: { id_str: 't9', full_text: 'hi', created_at: 'Tue Dec 01 00:00:00 +0000 2026' },
+    };
+    if (withUser) {
+      result.core = { user_results: { result: { rest_id: 'u9', is_blue_verified: true, legacy: { screen_name: 'blue_guy', name: 'Blue Guy' } } } };
+    }
+    return {
+      data: {
+        threaded_conversation_with_injections_v2: {
+          instructions: [{ entries: [{ content: { itemContent: { tweet_results: { result } } } }] }],
+        },
+      },
+    };
+  };
+  const g1 = C.extractTweetGraphFromJson(mk(true));
+  assert.equal(g1.byId.get('t9').authorVerifiedKind, 'blue');
+  const g2 = C.extractTweetGraphFromJson(mk(false));
+  assert.equal(g2.byId.get('t9').authorVerifiedKind, 'unknown');
+});
+
+test('评论区巡检：认证字段缺失标为未知，同作者其它节点确认蓝V会补全', () => {
+  const now = Date.UTC(2027, 0, 1, 2, 0, 0);
+  const acct = S.emptyAccount('creator');
+  acct.posts = [{ id: 'p1', kind: 'post', createdAt: now - 2 * 3600000, text: '新功能' }];
+  const tweets = [
+    { id: 'c_unk', authorHandle: 'mystery', authorName: 'Mystery', text: '路过看看', inReplyToStatusId: 'p1', createdAt: now - 10 * 60000 },
+    { id: 'c_same_author', authorHandle: 'mystery', authorName: 'Mystery', text: '另一条评论', inReplyToStatusId: 'p1', createdAt: now - 20 * 60000, authorVerified: true, authorVerifiedKind: 'blue', authorVerifiedType: 1 },
+    { id: 'c_no', authorHandle: 'plain', authorName: 'Plain', text: '不错', inReplyToStatusId: 'p1', createdAt: now - 30 * 60000, authorVerifiedKind: 'none' },
+  ];
+  const col = RG.collectUnrepliedCandidates({ acct, tweets, myHandle: 'creator', myPosts: acct.posts, now, windowHours: 24, maxBatch: 5 });
+  const unk = col.candidates.find((c) => c.id === 'c_unk');
+  assert.equal(unk.authorVerifiedKind, 'blue', '同作者另一节点确认蓝V应补全这条');
+  assert.equal(col.candidates.find((c) => c.id === 'c_no').authorVerifiedKind, 'none');
+  assert.equal(col.blueCount, 2);
+});
+
+test('认证未知的评论卡片显示「认证未知」而不是非蓝V', () => {
+  const now = Date.UTC(2027, 0, 1, 2, 0, 0);
+  const m = V.buildModel(S.emptyAccount('creator'), Object.assign({}, S.DEFAULT_SETTINGS, { lang: 'zh' }), now);
+  const items = [
+    { id: 'u1', authorHandle: 'mystery', authorName: 'Mystery', text: '路过', replyText: '谢谢', risk: 'none', riskNote: '', decision: 'skip', blacklistReason: 'skip', authorBlue: false, authorVerifiedKind: 'unknown', createdAt: now - 100000 },
+    { id: 'n1', authorHandle: 'plain', authorName: 'Plain', text: '试试', replyText: '欢迎', risk: 'none', riskNote: '', decision: 'skip', blacklistReason: 'skip', authorBlue: false, authorVerifiedKind: 'none', createdAt: now - 200000 },
+  ];
+  try {
+    V.setLang('zh');
+    const html = V.renderReplyGuardModal(m, { replyGuard: { modalOpen: true, items, hasScanned: true } });
+    assert.ok(html.includes('认证未知'));
+    assert.ok(html.includes('非蓝V'));
+    assert.ok(/rel-v unk/.test(html));
+    V.setLang('ja');
+    const ja = V.renderReplyGuardModal(m, { replyGuard: { modalOpen: true, items, hasScanned: true } });
+    assert.ok(ja.includes('認証不明'));
+    V.setLang('ko');
+    const ko = V.renderReplyGuardModal(m, { replyGuard: { modalOpen: true, items, hasScanned: true } });
+    assert.ok(ko.includes('인증 미확인'));
+  } finally {
+    V.setLang('zh');
+  }
+});
