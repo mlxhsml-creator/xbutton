@@ -14,6 +14,8 @@
   const Benchmarks = () => (root.XP && root.XP.benchmarks) || (typeof require === 'function' ? require('./benchmarks.js') : null);
   const TZ = () => (root.XP && root.XP.tz) || (typeof require === 'function' ? require('./tz.js') : null);
   const Threshold = () => (root.XP && root.XP.threshold) || (typeof require === 'function' ? require('./threshold.js') : null);
+  const Estimate = () => (root.XP && root.XP.estimate) || (typeof require === 'function' ? require('./estimate.js') : null);
+  const SURGE_KEEP_DAYS = 120;
 
   const KEEP_DAYS = 400;
   const KEEP_POST_DAYS = 120;
@@ -34,6 +36,7 @@
       posts: [],
       postSnaps: {},
       todayTrace: {},
+      surgeDays: {},
       backfillHourly: [],
       verifiedFollowers: null,
       followers: null,
@@ -126,7 +129,44 @@
       .map(([hTs, imp]) => ({ ts: hTs, imp }));
   }
 
-  function mergeOverview(acct, ov, now, dayKey) {
+  /**
+   * 记录爆量日：当天一旦命中就锁定（即使后面增速回落也保留标签，避免界面上反复闪烁）。
+   * info 来自 estimate.surgeInfo；同一天重复命中只补全更完整的数值，不新建条目。
+   */
+  function recordSurgeDay(acct, info, now) {
+    if (!acct || !info || typeof info.date !== 'string' || !info.date) return null;
+    acct.surgeDays = acct.surgeDays && typeof acct.surgeDays === 'object' && !Array.isArray(acct.surgeDays)
+      ? acct.surgeDays
+      : {};
+    const prev = acct.surgeDays[info.date];
+    if (prev) {
+      // 已锁定：保留首次判定的时间与规则，仅在数值更完整时更新比值
+      if (info.rule === 'day' && prev.rule !== 'day') prev.rule = 'day';
+      if (info.dayRatio != null) prev.dayRatio = Math.round(info.dayRatio * 100) / 100;
+      if (info.hourRatio != null) prev.hourRatio = Math.round(info.hourRatio * 100) / 100;
+      if (info.total != null) prev.total = Math.max(Number(prev.total) || 0, Number(info.total) || 0);
+      if (info.prevTotal != null) prev.prevTotal = info.prevTotal;
+      prev.prevIsSameTime = prev.prevIsSameTime || !!info.prevIsSameTime;
+      return prev;
+    }
+    const ts = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+    acct.surgeDays[info.date] = {
+      date: info.date,
+      total: Number(info.total) || 0,
+      prevTotal: info.prevTotal != null ? Number(info.prevTotal) : null,
+      prevIsSameTime: !!info.prevIsSameTime,
+      dayRatio: info.dayRatio != null ? Math.round(info.dayRatio * 100) / 100 : null,
+      hourRatio: info.hourRatio != null ? Math.round(info.hourRatio * 100) / 100 : null,
+      rule: info.rule === 'hour' ? 'hour' : 'day',
+      lockedAt: ts,
+    };
+    // 只保留最近 120 天
+    const keys = Object.keys(acct.surgeDays).sort();
+    while (keys.length > SURGE_KEEP_DAYS) delete acct.surgeDays[keys.shift()];
+    return acct.surgeDays[info.date];
+  }
+
+  function mergeOverview(acct, ov, now, dayKey, tz) {
     // 新数据覆盖同一天（当天和前一两天的数字会继续变化）
     acct.daily = trimDaily(Object.assign({}, acct.daily, ov.daily), now);
     acct.recent = ov.recent || {};
@@ -148,6 +188,14 @@
     if (ov.displayName) acct.displayName = ov.displayName;
     acct.analyticsLocked = false;
     acct.updated.overview = now;
+    // 爆量日判定：每次概览数据合并后检查一次，命中即锁定写入 surgeDays（纯本地判定，不发额外请求）
+    try {
+      const Est = Estimate();
+      if (Est && typeof Est.surgeInfo === 'function') {
+        const info = Est.surgeInfo(acct, acct.daily, now, tz);
+        if (info) recordSurgeDay(acct, info, now);
+      }
+    } catch (e) { /* 判定失败不影响主合并流程 */ }
     return acct;
   }
 
@@ -534,7 +582,7 @@
   }
 
   const api = {
-    emptyAccount, mergeOverview, mergeContent, mergeArticleTitles, mergeOcr, recordPostSnaps, recordTodayTrace, mergeRadarData, mergeBenchmarkData, saveTopFormula, updateRateLimit, load, save, update, loadSettings, saveSettings, loadAiKey, saveAiKey, loadLastHandle, saveLastHandle, clearAll, DEFAULT_SETTINGS,
+    emptyAccount, mergeOverview, recordSurgeDay, mergeContent, mergeArticleTitles, mergeOcr, recordPostSnaps, recordTodayTrace, mergeRadarData, mergeBenchmarkData, saveTopFormula, updateRateLimit, load, save, update, loadSettings, saveSettings, loadAiKey, saveAiKey, loadLastHandle, saveLastHandle, clearAll, DEFAULT_SETTINGS,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.XP = Object.assign(root.XP || {}, { store: api });

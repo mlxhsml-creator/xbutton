@@ -541,6 +541,11 @@ b { font-weight: 700; }
 .badge { font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 6px; margin-left: 2px; }
 .badge.up { color: var(--ok); background: rgba(0,186,124,.12); }
 .badge.down { color: var(--bad); background: rgba(244,33,46,.1); }
+/* 爆量日：统一用琥珀橙（中西都读作「偏离常态的峰值」，不押注涨跌色） */
+.surge-tag { display: inline-flex; align-items: center; height: 15px; margin-left: 4px; padding: 0 5px; border-radius: 999px; font-size: 10px; font-weight: 700; line-height: 15px; white-space: nowrap; color: #b45309; background: color-mix(in srgb, #f59e0b 16%, transparent); border: 0.5px solid color-mix(in srgb, #f59e0b 40%, transparent); }
+.wrap.dark .surge-tag { color: var(--gold); background: color-mix(in srgb, var(--gold) 20%, transparent); border-color: color-mix(in srgb, var(--gold) 42%, transparent); }
+.badge.is-surge { color: #b45309; background: color-mix(in srgb, #f59e0b 16%, transparent); }
+.wrap.dark .badge.is-surge { color: var(--gold); background: color-mix(in srgb, var(--gold) 22%, transparent); }
 .spark .ln { fill: none; stroke: var(--blue); stroke-width: 1.6; stroke-linejoin: round; }
 .spark .area { fill: rgba(var(--accent-rgb), .12); }
 .spark .pt { fill: var(--blue); }

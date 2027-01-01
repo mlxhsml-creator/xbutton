@@ -516,7 +516,7 @@
       if (!handle) return void pending.push(msg);
       const ovDay = TZ && typeof TZ.dayKey === 'function' ? TZ.dayKey(now, currentTz()) : undefined;
       acct = await S.update(handle, (a) => {
-        S.mergeOverview(a, ov, now, ovDay);
+        S.mergeOverview(a, ov, now, ovDay, currentTz());
         if (msg.tpl && (!msg.fromReplay || !a.syncTemplates || !a.syncTemplates[msg.op])) {
           a.syncTemplates = Object.assign({}, a.syncTemplates, { [msg.op]: msg.tpl });
         }

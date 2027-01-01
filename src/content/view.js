@@ -412,6 +412,7 @@
       const prevTotal = live.today.prevTotal != null ? Math.max(0, Number(live.today.prevTotal) || 0) : null;
       const prevIsSameTime = !!live.today.prevIsSameTime;
       const changePct = prevTotal != null && prevTotal > 0 ? (total - prevTotal) / prevTotal : null;
+      const surgeRec = acct.surgeDays && typeof acct.surgeDays === 'object' ? acct.surgeDays[live.today.date] : null;
       m.today = {
         date: live.today.date,
         total,
@@ -424,6 +425,7 @@
         prevTotal,
         prevIsSameTime,
         changePct,
+        surge: surgeRec || null,
       };
     } else {
       m.today = null;
@@ -800,14 +802,38 @@
     if (!td) {
       return `<div class="trend trend-btn" role="button" tabindex="0" data-act="open-exposure" data-v="7d" data-tip="1">${trend7Tip(m, label)}<div><div class="trend-7d-h"><span class="k">${label}</span><span class="trend-go" aria-hidden="true">›</span></div><div class="tv">+${fmtCountK(m.trend.sum)} ${badge}</div></div>${sparkline(m.spark)}</div>`;
     }
-    const tdBadge = td.changePct != null
-      ? `<span class="badge ${td.changePct >= 0 ? 'up' : 'down'}">${td.changePct >= 0 ? '▲' : '▼'}${Math.abs(Math.round(td.changePct * 100))}%</span>`
-      : '';
     const sharePct = td.share != null ? Math.round(td.share * 100) : null;
     const vExact = !!td.verifiedExact;
+    const surge = td.surge || null;
+    // 爆量日：认证占比取下沿 85%，再给 ±25% 区间，宁可比真实值宽也不假装精确
+    const SURGE_LOW = 0.85;
+    const SURGE_ERR = 0.25;
+    let estLo = null;
+    let estHi = null;
+    let pctLo = null;
+    let pctHi = null;
+    if (surge && !vExact && td.estVerified != null && td.share != null && td.share > 0) {
+      const center = td.share * SURGE_LOW;
+      estLo = Math.max(0, Math.round(td.total * center * (1 - SURGE_ERR)));
+      estHi = Math.round(td.total * center * (1 + SURGE_ERR));
+      pctLo = Math.round(center * (1 - SURGE_ERR) * 100);
+      pctHi = Math.round(center * (1 + SURGE_ERR) * 100);
+    }
+    const hasRange = estLo != null && estHi != null && estLo < estHi;
+    const fmtRatio = (x) => {
+      const n = Number(x);
+      return Number.isFinite(n) && n > 0 ? String(Math.round(n * 100) / 100) : '—';
+    };
+    const surgeNote = hasRange
+      ? ' ' + L('今日为爆量日：流量结构突变，认证占比通常被非蓝V流量稀释，估算取下沿 85% 并给出 ±25% 区间；官方日数据到达后会自动更正为精确值。', 'Surge day: traffic mix has shifted and verified share is usually diluted by non-verified views, so the estimate uses the 85% lower edge with a ±25% range. The official daily figure replaces it once available.')
+      : '';
     const todayTip = tip(L(`今日实时曝光 · ${fmtDay(td.date)}`, `Today live · ${fmtDay(td.date)}`), [
       [L('今日总曝光', 'Total today'), td.total.toLocaleString('en-US'), true],
-      td.estVerified != null && [L(vExact ? '认证曝光（官方）' : '估算认证曝光', vExact ? 'Verified (official)' : 'Est. verified'), vExact ? td.estVerified.toLocaleString('en-US') : L(`约 ${td.estVerified.toLocaleString('en-US')}`, `~${td.estVerified.toLocaleString('en-US')}`), true],
+      td.estVerified != null && [L(vExact ? '认证曝光（官方）' : (hasRange ? '估算认证曝光（区间）' : '估算认证曝光'), vExact ? 'Verified (official)' : (hasRange ? 'Est. verified (range)' : 'Est. verified')), vExact ? td.estVerified.toLocaleString('en-US') : (hasRange ? `~${estLo.toLocaleString('en-US')}–${estHi.toLocaleString('en-US')}` : L(`约 ${td.estVerified.toLocaleString('en-US')}`, `~${td.estVerified.toLocaleString('en-US')}`)), true],
+      surge && [L('爆量判定', 'Surge check'), surge.rule === 'hour'
+        ? L(`本小时新增约 ${fmtRatio(surge.hourRatio)}× 前几小时均值（阈值 3×）`, `last hour ≈ ${fmtRatio(surge.hourRatio)}× prior-hour avg (threshold 3×)`)
+        : L(`${surge.prevIsSameTime ? '较昨日同期' : '较昨日全天'} ${fmtRatio(surge.dayRatio)}×（阈值 1.8×）`, `${surge.prevIsSameTime ? 'vs same time yesterday' : 'vs yesterday total'} ${fmtRatio(surge.dayRatio)}× (threshold 1.8×)`)],
+      hasRange && [L('估值区间', 'Est. range'), L(`占比 × 0.85，±25%（${pctLo}%–${pctHi}%）`, `share × 0.85, ±25% (${pctLo}%–${pctHi}%)`)],
       !vExact && sharePct != null && [L('参考认证占比', 'Ref. verified share'), `${sharePct}%${td.shareWindow ? ` · ${L(`近 ${td.shareWindow} 天加权${td.shareDays && td.shareDays < td.shareWindow ? `（有效 ${td.shareDays} 天）` : ''}`, `weighted ${td.shareWindow}d${td.shareDays && td.shareDays < td.shareWindow ? ` (${td.shareDays}d with data)` : ''}`)}` : ''}`],
       td.prevTotal != null && [L(td.prevIsSameTime ? '昨日同期曝光' : '昨日总曝光', td.prevIsSameTime ? 'Same time yesterday' : 'Yesterday total'), fmtCountK(td.prevTotal)],
       td.changePct != null && [L(td.prevIsSameTime ? '较昨日同期' : '较昨日', td.prevIsSameTime ? 'vs same time yesterday' : 'vs yesterday'), (td.changePct >= 0 ? '+' : '') + Math.round(td.changePct * 100) + '%'],
@@ -818,15 +844,26 @@
       vExact
         ? "Verified views now use X's official daily figure (exact). X publishes daily verified data 1–2 days late; this card auto-switches from estimate to the official figure once available. Click to open X Analytics."
         : "X hourly backfill updates total views only, without splitting verified users. Until the official daily figure arrives (1–2 day lag), verified views are estimated from a 7-day recency-weighted verified share (falls back to 14/30 days when data is thin). Click to open X Analytics."
-    ));
+    ) + surgeNote);
     const pctTag = !vExact && sharePct != null ? `<span class="trend-v-pct">${L(`（${sharePct}%）`, ` (${sharePct}%)`)}</span>` : '';
     const estLine = td.estVerified != null
-      ? `<div class="trend-v">${ICONS.verified}<span>${vExact ? fmtCountK(td.estVerified) : L(`约 ${fmtCountK(td.estVerified)}`, `~${fmtCountK(td.estVerified)}`)}${pctTag}</span></div>`
+      ? `<div class="trend-v">${ICONS.verified}<span>${vExact
+          ? fmtCountK(td.estVerified)
+          : (hasRange
+              ? L(`约 ${fmtCountK(estLo)}–${fmtCountK(estHi)}`, `~${fmtCountK(estLo)}–${fmtCountK(estHi)}`)
+              : L(`约 ${fmtCountK(td.estVerified)}`, `~${fmtCountK(td.estVerified)}`))}${hasRange
+          ? `<span class="trend-v-pct">${L(`（${pctLo}%–${pctHi}%）`, ` (${pctLo}%–${pctHi}%)`)}</span>`
+          : pctTag}</span></div>`
+      : '';
+    const surgeTag = surge ? `<span class="surge-tag">${L('爆量日', 'Surge day')}</span>` : '';
+    const tdBadgeCls = `badge ${td.changePct >= 0 ? 'up' : 'down'}${surge ? ' is-surge' : ''}`;
+    const tdBadgeHtml = td.changePct != null
+      ? `<span class="${tdBadgeCls}">${td.changePct >= 0 ? '▲' : '▼'}${Math.abs(Math.round(td.changePct * 100))}%</span>`
       : '';
     return `<div class="trend trend-split">
       <div class="trend-today trend-btn" role="button" tabindex="0" data-act="open-x-analytics" data-tip="1">${todayTip}
-        <div class="trend-live"><span><i class="live-dot" aria-hidden="true"></i><span>${L('今日实时', 'Today live')}</span></span><span class="trend-go" aria-hidden="true">›</span></div>
-        <div class="tv">${fmtCountK(td.total)}${tdBadge ? ' ' + tdBadge : ''}</div>
+        <div class="trend-live"><span><i class="live-dot" aria-hidden="true"></i><span>${L('今日实时', 'Today live')}</span>${surgeTag}</span><span class="trend-go" aria-hidden="true">›</span></div>
+        <div class="tv">${fmtCountK(td.total)}${tdBadgeHtml ? ' ' + tdBadgeHtml : ''}</div>
         ${estLine}
       </div>
       <div class="trend-7d trend-btn" role="button" tabindex="0" data-act="open-exposure" data-v="7d" data-tip="1">${trend7Tip(m, label)}

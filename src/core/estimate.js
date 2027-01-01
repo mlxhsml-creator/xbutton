@@ -876,9 +876,50 @@
     return { days: nDays, published, delta };
   }
 
+  // 爆量日阈值：今日累计 ≥ 昨日同期 × 1.8，或最近整点新增 ≥ 今日前几个整点均值 × 3
+  const SURGE = { DAY_RATIO: 1.8, HOUR_RATIO: 3, HOUR_MIN_POINTS: 4, HOUR_BASELINE_MAX: 6 };
+
+  /**
+   * 爆量日判定（仅用我们已有的真实数据，不发新请求）：
+   * - 日级：今日累计 ÷ 昨日同期 ≥ 1.8（无同期基线时即对比昨日全天，门槛更严）
+   * - 小时级：最近一个整点的新增 ≥ 今日此前整点均值 × 3（至少 4 个整点，避开刚开播的不完整小时）
+   * 返回 null 或 { date, total, prevTotal, prevIsSameTime, dayRatio, hourRatio, rule }。
+   */
+  function surgeInfo(acct, daily, now, tz) {
+    const ts = typeof now === 'number' && Number.isFinite(now) ? now : Date.now();
+    const live = aggregateTodayLive(acct, daily, ts, tz);
+    const t = live && live.today;
+    if (!t) return null;
+    const total = Math.max(0, Number(t.total) || 0);
+    if (!(total > 0)) return null;
+    const prevTotal = t.prevTotal != null ? Math.max(0, Number(t.prevTotal) || 0) : null;
+    const dayRatio = prevTotal > 0 ? total / prevTotal : null;
+    let hourRatio = null;
+    const hrs = (live.todayHourly || []).map((p) => Math.max(0, Number(p.imp) || 0));
+    if (hrs.length >= SURGE.HOUR_MIN_POINTS) {
+      const last = hrs[hrs.length - 1];
+      const prior = hrs.slice(1, hrs.length - 1).slice(-SURGE.HOUR_BASELINE_MAX);
+      const avg = prior.length ? prior.reduce((s, v) => s + v, 0) / prior.length : 0;
+      if (avg > 0) hourRatio = last / avg;
+    }
+    const dayHit = dayRatio != null && dayRatio >= SURGE.DAY_RATIO;
+    const hourHit = hourRatio != null && hourRatio >= SURGE.HOUR_RATIO;
+    if (!dayHit && !hourHit) return null;
+    return {
+      date: t.date,
+      total,
+      prevTotal,
+      prevIsSameTime: !!t.prevIsSameTime,
+      dayRatio,
+      hourRatio,
+      rule: dayHit ? 'day' : 'hour',
+    };
+  }
+
   const api = {
     addDays, diffDays, lastDay, sumRange, rolling90, trend7, etaDays, cycleWindow, currentWindow, calibrate, payoutStats, earnings,
     topPosts, insights, replyShare, rate, aggregateTodayLive, todayPostBreakdown, rangePostBreakdown, CYCLE,
+    SURGE, surgeInfo,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.XP = Object.assign(root.XP || {}, { estimate: api });
