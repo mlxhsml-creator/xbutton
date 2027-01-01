@@ -22,6 +22,7 @@
   const TH = (root.XP && root.XP.threshold) || (typeof require === 'function' ? require('../core/threshold.js') : null);
   const JA = (root.XP && root.XP.langJa) || (typeof require === 'function' ? require('../core/lang-ja.js') : null);
   const KO = (root.XP && root.XP.langKo) || (typeof require === 'function' ? require('../core/lang-ko.js') : null);
+  const VI = (root.XP && root.XP.langVi) || (typeof require === 'function' ? require('../core/lang-vi.js') : null);
   const TW = (root.XP && root.XP.langTw) || (typeof require === 'function' ? require('../core/lang-tw.js') : null);
 
   /* ---------- 语言 ---------- */
@@ -37,14 +38,15 @@
     }
     return '';
   }
-  /** setting: 'auto' | 'zh' | 'tw' | 'en' | 'ja' | 'ko'；auto 优先跟随当前页面语言，再兜底浏览器语言 */
+  /** setting: 'auto' | 'zh' | 'tw' | 'en' | 'ja' | 'ko' | 'vi'；auto 优先跟随当前页面语言，再兜底浏览器语言 */
   function resolveLang(setting) {
-    if (setting === 'zh' || setting === 'tw' || setting === 'en' || setting === 'ja' || setting === 'ko') return setting;
+    if (setting === 'zh' || setting === 'tw' || setting === 'en' || setting === 'ja' || setting === 'ko' || setting === 'vi') return setting;
     const pick = (raw) => {
       const s = String(raw || '').trim().toLowerCase();
       if (s.startsWith('zh')) return /^zh[-_]?(tw|hk|mo|hant)/.test(s) ? 'tw' : 'zh';
       if (s.startsWith('ja')) return 'ja';
       if (s.startsWith('ko')) return 'ko';
+      if (s.startsWith('vi')) return 'vi';
       return 'en';
     };
     const pageLang = detectPageLang();
@@ -53,7 +55,7 @@
     return pick(nav);
   }
   function setLang(lang) {
-    LANG = (lang === 'en' || lang === 'ja' || lang === 'ko' || lang === 'tw') ? lang : 'zh';
+    LANG = (lang === 'en' || lang === 'ja' || lang === 'ko' || lang === 'tw' || lang === 'vi') ? lang : 'zh';
   }
   const L = (zh, en) => {
     if (LANG === 'en') return en;
@@ -65,11 +67,25 @@
       if (!KO || typeof KO.translate !== 'function') return en;
       return KO.translate(en || zh);
     }
+    if (LANG === 'vi') {
+      if (!VI || typeof VI.translate !== 'function') return en;
+      return VI.translate(en || zh);
+    }
     if (LANG === 'tw') {
       if (!TW || typeof TW.translate !== 'function') return zh;
       return TW.translate(zh || en);
     }
     return zh;
+  };
+  /** 长句文案专用：只做静态词典精确匹配（不做动态模板模糊匹配），避免把整句英文局部替换成半截译文 */
+  const LC = (zh, en) => {
+    if (LANG === 'zh') return zh || en || '';
+    if (LANG === 'tw') return L(zh, en);
+    const src = en || zh || '';
+    if (LANG === 'en') return src;
+    const D = LANG === 'ja' ? JA : (LANG === 'ko' ? KO : (LANG === 'vi' ? VI : null));
+    if (D && D.DICT && Object.prototype.hasOwnProperty.call(D.DICT, src)) return D.DICT[src];
+    return src;
   };
   const brandName = () => L('X按钮', 'XButton');
 
@@ -80,7 +96,7 @@
     const a = Math.abs(n);
     if (a < 10000) return Math.round(n).toLocaleString('en-US');
     // 万 / 亿 统一四舍五入保留一位小数
-    if (LANG === 'en') {
+    if (LANG === 'en' || LANG === 'vi') {
       if (Math.round(a / 100) < 1e4) return (n / 1e3).toFixed(1) + 'K';
       if (Math.round(a / 1e5) < 1e4) return (n / 1e6).toFixed(1) + 'M';
       return (n / 1e9).toFixed(1) + 'B';
@@ -146,7 +162,7 @@
     if (TZ && typeof TZ.resolveTimezone === 'function') {
       return TZ.resolveTimezone(setting, { lang: resolvedLang });
     }
-    return resolvedLang === 'en' ? 'America/New_York' : (resolvedLang === 'ja' ? 'Asia/Tokyo' : (resolvedLang === 'ko' ? 'Asia/Seoul' : (resolvedLang === 'tw' ? 'Asia/Taipei' : 'Asia/Shanghai')));
+    return resolvedLang === 'vi' ? 'Asia/Ho_Chi_Minh' : (resolvedLang === 'en' ? 'America/New_York' : (resolvedLang === 'ja' ? 'Asia/Tokyo' : (resolvedLang === 'ko' ? 'Asia/Seoul' : (resolvedLang === 'tw' ? 'Asia/Taipei' : 'Asia/Shanghai'))));
   }
   function setTimezone(tz) {
     CUR_TZ = (tz && TZ && typeof TZ.isValidTimezone === 'function' && TZ.isValidTimezone(tz)) ? tz : resolveTimezone('auto', LANG);
@@ -941,7 +957,7 @@
       const per1M = ps.per1MTotal != null ? fmtMoney(ps.per1MTotal, ps.per1MTotal >= 100 ? 0 : 2) : null;
       const perDollarInlineZh = ps.viewsPerDollarV >= 1 ? `，约 ${fmtCountK(Math.round(ps.viewsPerDollarV))} 次 ≈ $1` : '';
       const perDollarZh = ps.viewsPerDollarV >= 1 ? `（约 ${fmtCountK(Math.round(ps.viewsPerDollarV))} 次 ≈ $1）` : '';
-      const perDollarEn = ps.viewsPerDollarV >= 1 ? (LANG === 'ja' ? `（約${fmtCountK(Math.round(ps.viewsPerDollarV))}回 ≈ $1）` : (LANG === 'ko' ? ` (약 ${fmtCountK(Math.round(ps.viewsPerDollarV))}회 ≈ $1)` : (LANG === 'tw' ? `（約${fmtCountK(Math.round(ps.viewsPerDollarV))}次 ≈ $1）` : ` (~${fmtCountK(Math.round(ps.viewsPerDollarV))} views ≈ $1)`))) : '';
+      const perDollarEn = ps.viewsPerDollarV >= 1 ? (LANG === 'ja' ? `（約${fmtCountK(Math.round(ps.viewsPerDollarV))}回 ≈ $1）` : (LANG === 'ko' ? ` (약 ${fmtCountK(Math.round(ps.viewsPerDollarV))}회 ≈ $1)` : (LANG === 'tw' ? `（約${fmtCountK(Math.round(ps.viewsPerDollarV))}次 ≈ $1）` : (LANG === 'vi' ? ` (~${fmtCountK(Math.round(ps.viewsPerDollarV))} lượt xem ≈ $1)` : ` (~${fmtCountK(Math.round(ps.viewsPerDollarV))} views ≈ $1)`)))) : '';
       const unitStr = fmtUnitMoney(ps.perViewV);
       const rpmVal = ps.partial ? L(`约 ${fmtMoney(ps.rpmV)}`, `~${fmtMoney(ps.rpmV)}`) : fmtMoney(ps.rpmV);
       const per1MVal = per1M ? (ps.partial ? L(`约 ${per1M}`, `~${per1M}`) : per1M) : null;
@@ -1406,6 +1422,7 @@
     const isJa = lc === 'ja';
     const isKo = lc === 'ko';
     const isTw = lc === 'tw';
+    const isVi = lc === 'vi';
     if (!Number.isFinite(ms) || ms <= 0) return { text: '', full: '', isRelative: false };
     const zone = tz || CUR_TZ;
     const full = (!tz && !TZ)
@@ -1425,14 +1442,14 @@
     const elapsedSec = Math.floor(elapsedMs / 1000);
     if (elapsedSec >= 86400) return { text: full, full, isRelative: false };
     let text;
-    if (elapsedSec < 10) text = isEn ? 'Just now' : (isJa ? 'たった今' : (isKo ? '방금' : (isTw ? '剛剛' : '刚刚')));
-    else if (elapsedSec < 60) text = isEn ? `${elapsedSec}s ago` : (isJa ? `${elapsedSec}秒前` : (isKo ? `${elapsedSec}초 전` : (isTw ? `${elapsedSec}秒前` : `${elapsedSec}秒前`)));
+    if (elapsedSec < 10) text = isEn ? 'Just now' : (isVi ? 'Vừa xong' : (isJa ? 'たった今' : (isKo ? '방금' : (isTw ? '剛剛' : '刚刚'))));
+    else if (elapsedSec < 60) text = isEn ? `${elapsedSec}s ago` : (isVi ? `${elapsedSec} giây trước` : (isJa ? `${elapsedSec}秒前` : (isKo ? `${elapsedSec}초 전` : (isTw ? `${elapsedSec}秒前` : `${elapsedSec}秒前`))));
     else if (elapsedSec < 3600) {
       const m = Math.floor(elapsedSec / 60);
-      text = isEn ? `${m}m ago` : (isJa ? `${m}分前` : (isKo ? `${m}분 전` : (isTw ? `${m}分鐘前` : `${m}分钟前`)));
+      text = isEn ? `${m}m ago` : (isVi ? `${m} phút trước` : (isJa ? `${m}分前` : (isKo ? `${m}분 전` : (isTw ? `${m}分鐘前` : `${m}分钟前`))));
     } else {
       const h = Math.floor(elapsedSec / 3600);
-      text = isEn ? `${h}h ago` : (isJa ? `${h}時間前` : (isKo ? `${h}시간 전` : (isTw ? `${h}小時前` : `${h}小时前`)));
+      text = isEn ? `${h}h ago` : (isVi ? `${h} giờ trước` : (isJa ? `${h}時間前` : (isKo ? `${h}시간 전` : (isTw ? `${h}小時前` : `${h}小时前`))));
     }
     return { text, full, isRelative: true };
   }
@@ -1445,7 +1462,8 @@
     const isJa = langCode === 'ja';
     const isKo = langCode === 'ko';
     const isTw = langCode === 'tw';
-    const txt = (zh, en) => (isEn ? en : (isJa ? (JA ? JA.translate(en) : en) : (isKo ? (KO ? KO.translate(en) : en) : (isTw ? (TW ? TW.translate(zh) : zh) : zh))));
+    const isVi = langCode === 'vi';
+    const txt = (zh, en) => (isEn ? en : (isVi ? (VI ? VI.translate(en) : en) : (isJa ? (JA ? JA.translate(en) : en) : (isKo ? (KO ? KO.translate(en) : en) : (isTw ? (TW ? TW.translate(zh) : zh) : zh)))));
     const tier = ins.tier && VELOCITY_MASCOT_SVGS[ins.tier] ? ins.tier : 'sprout';
     const tierNames = {
       sprout: txt('刚发芽', 'Sprout'),
@@ -1732,7 +1750,7 @@
   function renderSettings(m, ui) {
     const s = m.settings;
     const embedSidebar = s.embedSidebar !== false;
-    const lang = ['zh', 'tw', 'en', 'ja', 'ko'].includes(s.lang) ? s.lang : 'auto';
+    const lang = ['zh', 'tw', 'en', 'ja', 'ko', 'vi'].includes(s.lang) ? s.lang : 'auto';
     const theme = ['violet', 'teal', 'blue', 'coral'].includes(s.theme) ? s.theme : 'violet';
     const exportDone = !!(ui && ui.exportNote);
     const setTab = (ui && ui.settingsTab === 'spirit') ? 'spirit' : 'general';
@@ -1798,7 +1816,7 @@
           <div class="set-field">
             <div class="set-lbl">${L('语言', 'Language')}</div>
             <div class="segs lang-segs" data-set-choice="lang" data-val="${esc(lang)}">
-              ${[['auto', L('跟随浏览器', 'Auto')], ['zh', '简体中文'], ['tw', '繁體中文'], ['en', 'English'], ['ja', '日本語'], ['ko', '한국어']].map(([v, n]) => `<button type="button" class="seg${lang === v ? ' on' : ''}" data-act="set-choice" data-v="${v}">${n}</button>`).join('')}
+              ${[['auto', L('跟随浏览器', 'Auto')], ['zh', '简体中文'], ['tw', '繁體中文'], ['en', 'English'], ['ja', '日本語'], ['ko', '한국어'], ['vi', 'Tiếng Việt']].map(([v, n]) => `<button type="button" class="seg${lang === v ? ' on' : ''}" data-act="set-choice" data-v="${v}">${n}</button>`).join('')}
             </div>
           </div>
           <div class="set-field">
@@ -2123,6 +2141,15 @@
             story: ['実践の対比', '具体的な実践の工夫と、ビフォーアフターを正直に'],
           }[c.id];
           return { id: c.id, iconPath: c.iconPath, label: ja[0], val: ja[1] };
+        }
+        if (LANG === 'vi') {
+          const vi = {
+            quote: ['Ngắn gọn, sắc bén', 'Câu ngắn như trò chuyện, hạn chế dấu gạch ngang'],
+            checklist: ['Danh sách kiểm thực chiến', 'Danh sách kiểm, kết luận đi đầu'],
+            contrarian: ['Quan điểm sắc bén', 'Góc nhìn trái chiều + câu hỏi mở ở cuối'],
+            story: ['Đối chiếu thực tế', 'Nhiều chi tiết thực tế, so sánh trước/sau trung thực'],
+          }[c.id];
+          return { id: c.id, iconPath: c.iconPath, label: vi[0], val: vi[1] };
         }
         if (LANG === 'ko') {
           const ko = {
@@ -3510,7 +3537,7 @@
         <div class="cp-slot-persona">${parts.personaHtml}</div>
         <div class="cp-slot-main">${parts.mainHtml}</div>
       </div>
-      <div class="cp-slot-foot">${parts.footHtml}</div>
+      <div class="cp-slot-foot">${parts.footHtml || ''}</div>
     </div>`;
   }
 
@@ -4743,7 +4770,7 @@
     return 'mounted';
   }
 
-  const api = { MASCOT_MINI_SVG, SCHOLAR_MASCOT_SVG, VELOCITY_MASCOT_SVGS, AI_ENGINE_SPIRITS, FLAG_SVGS, renderGrokQuotaBoxInner, renderVelocityBadgeInner, renderVelocityPopover, buildModel, render, renderVoicePicker, renderCopilotBubble, renderCopilotParts, renderReplyGuardPeek, renderReplyGuardModal, renderReplyGuardSettingsModal, renderPackImportPreview, renderExposureModal, renderExposureModalInner, gainTableToText, gainTableRows, patchOverlayShell, resetOverlayShell, clampFloatingPos, fmtCount, fmtCountK, fmtPlain, fmtMoney, fmtDay, fmtAgo, esc, LINKS, STORE_ID, reviewUrl, resolveLang, setLang, resolveTimezone, setTimezone, getTimezone, L, brandName };
+  const api = { MASCOT_MINI_SVG, SCHOLAR_MASCOT_SVG, VELOCITY_MASCOT_SVGS, AI_ENGINE_SPIRITS, FLAG_SVGS, renderGrokQuotaBoxInner, renderVelocityBadgeInner, renderVelocityPopover, buildModel, render, renderVoicePicker, renderCopilotBubble, renderCopilotParts, renderReplyGuardPeek, renderReplyGuardModal, renderReplyGuardSettingsModal, renderPackImportPreview, renderExposureModal, renderExposureModalInner, gainTableToText, gainTableRows, patchOverlayShell, resetOverlayShell, clampFloatingPos, fmtCount, fmtCountK, fmtPlain, fmtMoney, fmtDay, fmtAgo, esc, LINKS, STORE_ID, reviewUrl, resolveLang, setLang, resolveTimezone, setTimezone, getTimezone, L, LC, brandName };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.XP = Object.assign(root.XP || {}, { view: api });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

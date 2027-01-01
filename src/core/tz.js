@@ -23,6 +23,7 @@
     { id: 'Asia/Tokyo', flag: 'JP', cityZh: '东京', regionZh: '日本', cityEn: 'Tokyo', regionEn: 'Japan', zh: '日本 · 东京', en: 'Japan · Tokyo', aliases: 'tokyo japan jst 东九区 日本 东京 riben dongjing jp' },
     { id: 'Asia/Seoul', flag: 'KR', cityZh: '首尔', regionZh: '韩国', cityEn: 'Seoul', regionEn: 'Korea', zh: '韩国 · 首尔', en: 'Korea · Seoul', aliases: 'seoul korea kst 韩国 首尔 hanguo shouer kr' },
     { id: 'Asia/Singapore', flag: 'SG', cityZh: '新加坡', regionZh: '新加坡', cityEn: 'Singapore', regionEn: 'Singapore', zh: '新加坡', en: 'Singapore', aliases: 'singapore sg sgt 新加坡 xinjiapo' },
+    { id: 'Asia/Ho_Chi_Minh', flag: 'VN', cityZh: '胡志明市', regionZh: '越南', cityEn: 'Ho Chi Minh City', regionEn: 'Vietnam', zh: '越南 · 胡志明市', en: 'Vietnam · Ho Chi Minh City', aliases: 'ho chi minh hanoi vietnam vn ict 越南 胡志明 河内 yuenan huzhiming henei' },
     { id: 'Asia/Hong_Kong', flag: 'HK', cityZh: '香港', regionZh: '中国香港', cityEn: 'Hong Kong', regionEn: 'China HK', zh: '中国香港', en: 'Hong Kong', aliases: 'hong kong hk hkt 香港 xianggang' },
     { id: 'Asia/Taipei', flag: 'TW', cityZh: '台北', regionZh: '中国台北', cityEn: 'Taipei', regionEn: 'Taipei', zh: '中国台北', en: 'Taipei', aliases: 'taipei taiwan tw 台北 台湾 taibei' },
     { id: 'Australia/Sydney', flag: 'AU', cityZh: '悉尼', regionZh: '澳大利亚', cityEn: 'Sydney', regionEn: 'Australia', zh: '澳大利亚 · 悉尼', en: 'Australia · Sydney', aliases: 'sydney melbourne australia aest aedt 澳洲 澳大利亚 悉尼 xini aozhou au' },
@@ -44,6 +45,7 @@
     'Europe/Berlin': ['베를린 / 파리', '중부 유럽'],
     'Asia/Tokyo': ['도쿄', '일본'],
     'Asia/Seoul': ['서울', '한국'],
+    'Asia/Ho_Chi_Minh': ['호찌민', '베트남'],
     'Asia/Singapore': ['싱가포르', '싱가포르'],
     'Asia/Hong_Kong': ['홍콩', '중국 홍콩'],
     'Asia/Taipei': ['타이베이', '중국 타이완'],
@@ -64,6 +66,7 @@
     'Europe/Berlin': ['ベルリン / パリ', '中央ヨーロッパ'],
     'Asia/Tokyo': ['東京', '日本'],
     'Asia/Seoul': ['ソウル', '韓国'],
+    'Asia/Ho_Chi_Minh': ['ホーチミン', 'ベトナム'],
     'Asia/Singapore': ['シンガポール', 'シンガポール'],
     'Asia/Hong_Kong': ['香港', '中国香港'],
     'Asia/Taipei': ['台北', '中国台湾'],
@@ -73,6 +76,27 @@
     'America/Toronto': ['トロント', 'カナダ'],
     'America/Vancouver': ['バンクーバー', 'カナダ'],
     'America/Sao_Paulo': ['サンパウロ', 'ブラジル'],
+  };
+  const VI_TZ_META = {
+    'Asia/Shanghai': ['Bắc Kinh / Thượng Hải', 'Trung Quốc'],
+    'America/New_York': ['New York', 'Miền Đông Mỹ'],
+    'America/Los_Angeles': ['Los Angeles', 'Miền Tây Mỹ'],
+    'America/Chicago': ['Chicago', 'Miền Trung Mỹ'],
+    'UTC': ['UTC', 'Giờ phối hợp quốc tế'],
+    'Europe/London': ['Luân Đôn', 'Vương quốc Anh'],
+    'Europe/Berlin': ['Berlin / Paris', 'Trung Âu'],
+    'Asia/Tokyo': ['Tokyo', 'Nhật Bản'],
+    'Asia/Seoul': ['Seoul', 'Hàn Quốc'],
+    'Asia/Ho_Chi_Minh': ['TP. Hồ Chí Minh', 'Việt Nam'],
+    'Asia/Singapore': ['Singapore', 'Singapore'],
+    'Asia/Hong_Kong': ['Hồng Kông', 'Trung Quốc Hồng Kông'],
+    'Asia/Taipei': ['Đài Bắc', 'Trung Quốc Đài Loan'],
+    'Australia/Sydney': ['Sydney', 'Úc'],
+    'Asia/Dubai': ['Dubai', 'UAE'],
+    'Asia/Kolkata': ['New Delhi', 'Ấn Độ'],
+    'America/Toronto': ['Toronto', 'Canada'],
+    'America/Vancouver': ['Vancouver', 'Canada'],
+    'America/Sao_Paulo': ['São Paulo', 'Brazil'],
   };
   const OPTION_MAP = new Map(TIMEZONE_OPTIONS.map((o) => [o.id, o]));
   const VALID_CACHE = new Map();
@@ -130,6 +154,7 @@
       }
       if (/^ja/i.test(raw)) return 'Asia/Tokyo';
       if (/^ko/i.test(raw)) return 'Asia/Seoul';
+      if (/^vi/i.test(raw)) return 'Asia/Ho_Chi_Minh';
       if (/^en/i.test(raw)) return 'America/New_York';
       try {
         const sysTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -141,6 +166,7 @@
     if (/^ja/.test(fb)) return 'Asia/Tokyo';
     if (/^ko/.test(fb)) return 'Asia/Seoul';
     if (/^tw/.test(fb)) return 'Asia/Taipei';
+    if (/^vi/.test(fb)) return 'Asia/Ho_Chi_Minh';
     return fb === 'en' ? 'America/New_York' : 'Asia/Shanghai';
   }
 
@@ -248,6 +274,7 @@
     const isEn = rawLang.startsWith('en');
     const isKo = rawLang.startsWith('ko');
     const isTw = rawLang.startsWith('tw');
+    const isVi = rawLang.startsWith('vi');
     const TWX = isTw ? TW() : null;
     const id = isValidTimezone(tzId) ? tzId.trim() : 'UTC';
     const opt = OPTION_MAP.get(id);
@@ -256,8 +283,9 @@
     if (opt) {
       const jaMeta = isJa ? JA_TZ_META[id] : null;
       const koMeta = isKo ? KO_TZ_META[id] : null;
-      let city = jaMeta ? jaMeta[0] : (koMeta ? koMeta[0] : (isEn ? opt.cityEn : opt.cityZh));
-      let region = jaMeta ? jaMeta[1] : (koMeta ? koMeta[1] : (isEn ? opt.regionEn : opt.regionZh));
+      const viMeta = isVi ? VI_TZ_META[id] : null;
+      let city = jaMeta ? jaMeta[0] : (koMeta ? koMeta[0] : (viMeta ? viMeta[0] : (isEn ? opt.cityEn : opt.cityZh)));
+      let region = jaMeta ? jaMeta[1] : (koMeta ? koMeta[1] : (viMeta ? viMeta[1] : (isEn ? opt.regionEn : opt.regionZh)));
       if (isTw && TWX) { city = TWX.translate(city); region = TWX.translate(region); }
       const searchText = [
         opt.cityZh,
@@ -270,6 +298,7 @@
         opt.aliases || '',
         ...(jaMeta ? JA_TZ_META[id] : []),
         ...(koMeta ? KO_TZ_META[id] : []),
+        ...(viMeta ? VI_TZ_META[id] : []),
         ...(isTw && TWX ? [TWX.translate(opt.cityZh), TWX.translate(opt.regionZh)] : []),
       ].join(' ').toLowerCase();
       return { id, flag: opt.flag || 'UTC', city, region, offset, searchText };

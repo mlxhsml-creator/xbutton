@@ -45,7 +45,7 @@
     const tr = String(src.translatedText || '').trim();
     if (!tr) return orig;
     const raw = String(lang || 'zh').toLowerCase();
-    const want = raw.startsWith('en') ? 'en' : (raw.startsWith('ja') ? 'ja' : (raw.startsWith('ko') ? 'ko' : 'zh'));
+    const want = raw.startsWith('en') ? 'en' : (raw.startsWith('ja') ? 'ja' : (raw.startsWith('ko') ? 'ko' : (raw.startsWith('vi') ? 'vi' : 'zh')));
     const dst = String(src.translatedLang || '').toLowerCase();
     if (!dst || dst.startsWith(want)) return tr;
     return orig;
@@ -247,7 +247,7 @@
     const dna = o.dna || { samples: [], avgLen: 120 };
     const voice = o.voice && o.voice.mode === 'benchmark' && o.voice.handle ? o.voice : null;
     const tpl = getTemplate(o.templateId, isReply ? 'reply' : 'post');
-    const lang = /^(en|ja|ko)/i.test(String(o.lang || '')) ? 'en' : 'zh';
+    const lang = /^(en|ja|ko|vi)/i.test(String(o.lang || '')) ? 'en' : 'zh';
     const isAnotherAngle = !!o.angleHint;
     const userIdea = normalizeIdea(o.idea != null ? o.idea : o.userIdea);
     const userTopic = normalizeTopic(o.topic);
@@ -689,7 +689,7 @@
   }
 
   function buildStyleCardPrompt(bm, samplePack, lang) {
-    const isEn = /^(en|ja|ko)/i.test(String(lang || ''));
+    const isEn = /^(en|ja|ko|vi)/i.test(String(lang || ''));
     const handle = String((bm && bm.handle) || (samplePack && samplePack.handle) || '').replace(/^@+/, '');
     const name = String((bm && bm.name) || (samplePack && samplePack.name) || handle);
     const samples = Array.isArray(samplePack && samplePack.samples) ? samplePack.samples : [];
@@ -742,7 +742,7 @@
     const o = opts || {};
     const src = o.sourceTweet || {};
     const ins = o.insight || {};
-    const isEn = /^(en|ja|ko)/i.test(String(o.lang || ''));
+    const isEn = /^(en|ja|ko|vi)/i.test(String(o.lang || ''));
     const author = String(src.authorHandle || '').replace(/^@+/, '').trim();
     const authorLabel = author ? `@${author}` : (isEn ? 'Author' : '作者');
     const body = pickSourceText(src, isEn ? 'en' : 'zh').trim().slice(0, 1400);
@@ -839,7 +839,7 @@
   /** 将 AI 爆款拆解结果组装为可直接填入「创作思路方向」的多维写稿配方 */
   function buildBreakdownIdeaSeed(bd, lang) {
     if (!bd || typeof bd !== 'object') return '';
-    const isEn = /^(en|ja|ko)/i.test(String(lang || ''));
+    const isEn = /^(en|ja|ko|vi)/i.test(String(lang || ''));
     const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
     const formula = clean(bd.formula);
     const hook = clean(bd.hook);
@@ -2078,7 +2078,7 @@
     const kind = o.kind === 'article' ? 'article' : 'post';
     const rangeDays = Number(o.rangeDays) === 7 ? 7 : 30;
     const sortBy = o.sortBy === 'engagementRate' ? 'engagementRate' : 'impressions';
-    const lang = /^(en|ja|ko)/i.test(String(o.lang || '')) ? 'en' : 'zh';
+    const lang = /^(en|ja|ko|vi)/i.test(String(o.lang || '')) ? 'en' : 'zh';
     return `${kind}:${rangeDays}:${sortBy}:${lang}`;
   }
 
@@ -2130,7 +2130,7 @@
   function buildTopFormulaPrompt(opts) {
     const o = opts || {};
     const tz = o.tz || null;
-    const isEn = /^(en|ja|ko)/i.test(String(o.lang || ''));
+    const isEn = /^(en|ja|ko|vi)/i.test(String(o.lang || ''));
     const isArticle = o.kind === 'article';
     const rangeDays = Number(o.rangeDays) === 7 ? 7 : 30;
     const sortBy = o.sortBy === 'engagementRate' ? 'engagementRate' : 'impressions';

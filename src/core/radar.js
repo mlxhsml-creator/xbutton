@@ -179,7 +179,7 @@
     const tr = String(tweet.translatedText || '').trim();
     if (!tr) return orig;
     const raw = String(lang || 'zh').toLowerCase();
-    const want = raw.startsWith('en') ? 'en' : (raw.startsWith('ja') ? 'ja' : (raw.startsWith('ko') ? 'ko' : 'zh'));
+    const want = raw.startsWith('en') ? 'en' : (raw.startsWith('ja') ? 'ja' : (raw.startsWith('ko') ? 'ko' : (raw.startsWith('vi') ? 'vi' : 'zh')));
     const dst = String(tweet.translatedLang || '').toLowerCase();
     if (!dst || dst.startsWith(want)) return tr;
     return orig;
@@ -401,6 +401,7 @@
     const isJa = rawLang.startsWith('ja');
     const isKo = rawLang.startsWith('ko');
     const isTw = rawLang.startsWith('tw');
+    const isVi = rawLang.startsWith('vi');
     const twz = (x) => (isTw && TWT() ? TWT().translate(x) : x);
     const createdAt = Number(tweet && tweet.createdAt) || 0;
     const hasTime = createdAt > 0 && createdAt <= ts + DAY_MS;
@@ -424,30 +425,30 @@
     const replyRatio = likes > 0 ? replies / likes : 0;
 
     const moodMap = {
-      sprout: isEn ? 'Warming up' : (isJa ? '芽吹きはじめ、ウォーミングアップ中' : (isKo ? '막 움트는 중, 워밍업 중' : twz('刚冒头，还在热身'))),
-      surging: isEn ? 'Trending fast' : (isJa ? '伸び盛り、勢いが強い' : (isKo ? '상승세, 기세가 강함' : twz('正在起量，势头很猛'))),
-      viral: isEn ? 'Going viral!' : (isJa ? '大バズ発生！超ヒット' : (isKo ? '대박 바이럴! 초대형 히트' : twz('流量起飞！超级大爆款'))),
+      sprout: isVi ? 'Đang khởi động' : (isEn ? 'Warming up' : (isJa ? '芽吹きはじめ、ウォーミングアップ中' : (isKo ? '막 움트는 중, 워밍업 중' : twz('刚冒头，还在热身')))),
+      surging: isVi ? 'Đang tăng nhanh' : (isEn ? 'Trending fast' : (isJa ? '伸び盛り、勢いが強い' : (isKo ? '상승세, 기세가 강함' : twz('正在起量，势头很猛')))),
+      viral: isVi ? 'Bùng nổ viral!' : (isEn ? 'Going viral!' : (isJa ? '大バズ発生！超ヒット' : (isKo ? '대박 바이럴! 초대형 히트' : twz('流量起飞！超级大爆款')))),
     };
     const tierMood = moodMap[tier] || moodMap.sprout;
 
     let attribution;
     if (likes >= 5 && bmRatio >= 0.35) {
       const pct = Math.round(bmRatio * 100);
-      attribution = isEn ? `Save-heavy · ${pct}% save/like` : (isJa ? `保存されやすい型 · 保存/いいね ${pct}%` : (isKo ? `저장형 · 저장/좋아요 ${pct}%` : twz(`干货收藏型 · 藏赞比 ${pct}%`)));
+      attribution = isVi ? `Thiên về lưu · ${pct}% lưu/thích` : (isEn ? `Save-heavy · ${pct}% save/like` : (isJa ? `保存されやすい型 · 保存/いいね ${pct}%` : (isKo ? `저장형 · 저장/좋아요 ${pct}%` : twz(`干货收藏型 · 藏赞比 ${pct}%`))));
     } else if (likes >= 5 && rtRatio >= 0.28) {
       const pct = Math.round(rtRatio * 100);
-      attribution = isEn ? `Share-driven · ${pct}% RT/like` : (isJa ? `拡散型 · RT/いいね ${pct}%` : (isKo ? `확산형 · 리포스트/좋아요 ${pct}%` : twz(`裂变传播型 · 转赞比 ${pct}%`)));
+      attribution = isVi ? `Thiên về chia sẻ · ${pct}% đăng lại/thích` : (isEn ? `Share-driven · ${pct}% RT/like` : (isJa ? `拡散型 · RT/いいね ${pct}%` : (isKo ? `확산형 · 리포스트/좋아요 ${pct}%` : twz(`裂变传播型 · 转赞比 ${pct}%`))));
     } else if (likes >= 5 && replyRatio >= 0.35) {
-      attribution = isEn ? 'High-debate · active replies' : (isJa ? '議論型 · 返信が活発' : (isKo ? '토론형 · 댓글 활발' : twz('强讨论型 · 评论活跃')));
+      attribution = isVi ? 'Nhiều tranh luận · trả lời sôi nổi' : (isEn ? 'High-debate · active replies' : (isJa ? '議論型 · 返信が活発' : (isKo ? '토론형 · 댓글 활발' : twz('强讨论型 · 评论活跃'))));
     } else if (views >= 200 && engRate >= 0.05) {
       const pct = (engRate * 100).toFixed(1);
-      attribution = isEn ? `Strong engagement · ${pct}%` : (isJa ? `高いエンゲージ · エンゲージ率 ${pct}%` : (isKo ? `높은 참여 · 참여율 ${pct}%` : twz(`高互动拉动 · 互动率 ${pct}%`)));
+      attribution = isVi ? `Tương tác mạnh · ${pct}%` : (isEn ? `Strong engagement · ${pct}%` : (isJa ? `高いエンゲージ · エンゲージ率 ${pct}%` : (isKo ? `높은 참여 · 참여율 ${pct}%` : twz(`高互动拉动 · 互动率 ${pct}%`))));
     } else if (velocity >= 2000) {
-      attribution = isEn ? 'Algo boost · rapid reach' : (isJa ? 'アルゴリズム推し · 表示の伸びが非常に速い' : (isKo ? '알고리즘 추천 · 노출 증가 매우 빠름' : twz('算法强推中 · 曝光增速极快')));
+      attribution = isVi ? 'Thuật toán đẩy mạnh · tiếp cận rất nhanh' : (isEn ? 'Algo boost · rapid reach' : (isJa ? 'アルゴリズム推し · 表示の伸びが非常に速い' : (isKo ? '알고리즘 추천 · 노출 증가 매우 빠름' : twz('算法强推中 · 曝光增速极快'))));
     } else if (ageMs < 2 * HOUR_MS) {
-      attribution = isEn ? 'Fresh post · early momentum' : (isJa ? '投稿直後 · 初動の勢いを観察中' : (isKo ? '게시 직후 · 초기 반응 관찰 중' : twz('发布初期 · 观察首波势能')));
+      attribution = isVi ? 'Bài mới đăng · đang theo dõi đà ban đầu' : (isEn ? 'Fresh post · early momentum' : (isJa ? '投稿直後 · 初動の勢いを観察中' : (isKo ? '게시 직후 · 초기 반응 관찰 중' : twz('发布初期 · 观察首波势能'))));
     } else {
-      attribution = isEn ? 'Steady organic pace' : (isJa ? '自然拡散 · 安定した勢い' : (isKo ? '자연 확산 · 안정적 흐름' : twz('自然扩散 · 势能平稳')));
+      attribution = isVi ? 'Lan tỏa tự nhiên · nhịp ổn định' : (isEn ? 'Steady organic pace' : (isJa ? '自然拡散 · 安定した勢い' : (isKo ? '자연 확산 · 안정적 흐름' : twz('自然扩散 · 势能平稳'))));
     }
 
     return {

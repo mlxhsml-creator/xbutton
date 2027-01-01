@@ -369,7 +369,8 @@
     const isJa = rawLang.startsWith('ja');
     const isKo = rawLang.startsWith('ko');
     const isTw = rawLang.startsWith('tw');
-    const isEn = rawLang.startsWith('en') || isKo;
+    const isVi = rawLang.startsWith('vi');
+    const isEn = rawLang.startsWith('en') || isJa || isKo || isVi;
     const twz = (x) => (isTw && TWT() ? TWT().translate(x) : x);
     const useBenchmarkVoice = Boolean(voice && voice.mode === 'benchmark');
     const C = Copilot();
@@ -407,7 +408,7 @@
     if (isEn) {
       return [
         `You are helping X creator @${myHandle} review unreplied comments and batch-draft natural replies.`,
-        isJa ? 'Unless a comment is clearly written in another language, write every drafted reply in natural, conversational Japanese. Write riskNote in short Japanese.' : (isKo ? 'Unless a comment is clearly written in another language, write every drafted reply in natural, conversational Korean. Write riskNote in short Korean.' : ''),
+        isJa ? 'Unless a comment is clearly written in another language, write every drafted reply in natural, conversational Japanese. Write riskNote in short Japanese.' : (isKo ? 'Unless a comment is clearly written in another language, write every drafted reply in natural, conversational Korean. Write riskNote in short Korean.' : (isVi ? 'Unless a comment is clearly written in another language, write every drafted reply in natural, conversational Vietnamese (Tiếng Việt). Write riskNote in short Vietnamese.' : '')),
         persona ? `Strict creator style rules:\n${persona}` : '',
         voiceBlock,
         `For EACH item below:`,

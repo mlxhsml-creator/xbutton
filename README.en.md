@@ -27,7 +27,7 @@ Plain JavaScript + Chrome Manifest V3. Zero build step, zero runtime dependencie
 - **Writing assistant** — built-in X Grok, persona prompts, smart replies
 - **Stats poster** — one-click HD poster with 8 mood templates
 - **Not-following-back check** — on your Following list, a red "Not following you" tag is injected next to each person who does not follow you back — spot unfollows at a glance, no panel or day-over-day comparison needed; a summary list is also in the Relations tab
-- **Interface languages** — Simplified Chinese / Traditional Chinese / English / 日本語 / 한국어, following the browser or X page language by default; switch anytime in Settings → Language. Japanese, Korean and Traditional Chinese modes translate the panel, settings, modals, hints, export headers and AI output
+- **Interface languages** — Simplified Chinese / Traditional Chinese / English / 日本語 / 한국어 / Tiếng Việt, following the browser or X page language by default; switch anytime in Settings → Language. Japanese, Korean, Vietnamese and Traditional Chinese modes translate the panel, settings, modals, hints, export headers and AI output
 - **Route allowlist** — shows only on Home/Explore/Notifications/Analytics/own profile
 
 ## Privacy & Boundaries
@@ -45,7 +45,7 @@ This is a modified fork of **`mileson/xguru`**, not the official upstream releas
 - License: **AGPL-3.0-only**, full text in [LICENSE](LICENSE)
 - Modification period: 2026-12-16 to 2026-12-31
 - Change log and asset attribution: [NOTICE.md](NOTICE.md)
-- Complete corresponding source: `XButton-0.1.30-source.zip` published alongside the extension package, plus the full source repository (including all tests and scripts)
+- Complete corresponding source: `XButton-0.1.31-source.zip` published alongside the extension package, plus the full source repository (including all tests and scripts)
 
 Key changes: rebranded to "XButton / X按钮", recolored to macaron purple, redrew the main/mood/template icons, removed cloud sync, paid Pro services, curated packs, and store links, and reworked local analytics, export, relationship hints, assistant features, and documentation.
 

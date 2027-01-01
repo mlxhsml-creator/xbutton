@@ -21,6 +21,8 @@
   const V = () => (root.XP && root.XP.view) || (typeof require === 'function' ? require('./view.js') : null);
   const TZ = () => (root.XP && root.XP.tz) || (typeof require === 'function' ? require('../core/tz.js') : null);
   const L = (zh, en) => V().L(zh, en);
+  // 长句文案（模板正文）只做精确词典匹配，避免动态模板把英文整句局部替换成半截译文
+  const LC = (zh, en) => (V().LC ? V().LC(zh, en) : L(zh, en));
 
   function moodIconUrl(id) {
     try {
@@ -600,10 +602,10 @@
 
     return specs.map((sp) => ({
       id: sp.id,
-      label: L(sp.zhLabel, sp.enLabel),
+      label: LC(sp.zhLabel, sp.enLabel),
       iconPath: `icons/mood-${sp.id}.png`,
       icon: moodIconUrl(sp.id),
-      text: L(sp.zhLine, sp.enLine),
+      text: LC(sp.zhLine, sp.enLine),
     }));
   }
 
@@ -617,10 +619,10 @@
     const handle = d.handle ? `@${d.handle}` : '';
     const mk = (id, zhLabel, enLabel, zhLine, enLine) => ({
       id,
-      label: L(zhLabel, enLabel),
+      label: LC(zhLabel, enLabel),
       iconPath: `icons/mood-${id}.png`,
       icon: moodIconUrl(id),
-      text: L(zhLine, enLine),
+      text: LC(zhLine, enLine),
     });
     const specs = [];
     specs.push(mk('shock', '天塌了体', 'Plot twist',
@@ -794,80 +796,80 @@
       return [
         {
           id: 'shock',
-          label: L('天塌了体', 'Plot twist'),
+          label: LC('天塌了体', 'Plot twist'),
           iconPath: 'icons/mood-shock.png',
           icon: moodIconUrl('shock'),
-          text: L(
+          text: LC(
             `${zhShock}`,
             `${enShock}`,
           ),
         },
         {
           id: 'flex',
-          label: L('直接晒数', 'Straight flex'),
+          label: LC('直接晒数', 'Straight flex'),
           iconPath: 'icons/mood-flex.png',
           icon: moodIconUrl('flex'),
-          text: L(
+          text: LC(
             `${zhFlex}`,
             `${enFlex}`,
           ),
         },
         {
           id: 'humble',
-          label: L('轻松凡尔赛', 'Humblebrag'),
+          label: LC('轻松凡尔赛', 'Humblebrag'),
           iconPath: 'icons/mood-humble.png',
           icon: moodIconUrl('humble'),
-          text: L(
+          text: LC(
             `${zhHumble}`,
             `${enHumble}`,
           ),
         },
         {
           id: 'milestone',
-          label: L('阶段打卡', 'Milestone'),
+          label: LC('阶段打卡', 'Milestone'),
           iconPath: 'icons/mood-milestone.png',
           icon: moodIconUrl('milestone'),
-          text: L(
+          text: LC(
             `${zhMile}`,
             `${enMile}`,
           ),
         },
         {
           id: 'omg',
-          label: L('太夸张了', 'Unbelievable'),
+          label: LC('太夸张了', 'Unbelievable'),
           iconPath: 'icons/mood-omg.png',
           icon: moodIconUrl('omg'),
-          text: L(
+          text: LC(
             `${zhOmg}`,
             `${enOmg}`,
           ),
         },
         {
           id: 'mindblown',
-          label: L('我惊呆了', 'Mind blown'),
+          label: LC('我惊呆了', 'Mind blown'),
           iconPath: 'icons/mood-mindblown.png',
           icon: moodIconUrl('mindblown'),
-          text: L(
+          text: LC(
             `${zhMind}`,
             `${enMind}`,
           ),
         },
         {
           id: 'speechless',
-          label: L('绝了体', 'No kidding'),
+          label: LC('绝了体', 'No kidding'),
           iconPath: 'icons/mood-speechless.png',
           icon: moodIconUrl('speechless'),
-          text: L(
+          text: LC(
             `${zhSpeech}`,
             `${enSpeech}`,
           ),
         },
         {
           id: 'hype',
-          label: L('冲起来', "Let's go"),
+          label: LC('冲起来', "Let's go"),
           iconPath: 'icons/mood-hype.png',
           icon: moodIconUrl('hype'),
-          text: L(
+          text: LC(
             `${zhHype}`,
             `${enHype}`,
           ),
@@ -963,80 +965,80 @@
     return [
       {
         id: 'shock',
-        label: L('天塌了体', 'Plot twist'),
+        label: LC('天塌了体', 'Plot twist'),
         iconPath: 'icons/mood-shock.png',
         icon: moodIconUrl('shock'),
-        text: L(
+        text: LC(
           `${zhShock}`,
           `${enShock}`,
         ),
       },
       {
         id: 'flex',
-        label: L('直接晒数', 'Straight flex'),
+        label: LC('直接晒数', 'Straight flex'),
         iconPath: 'icons/mood-flex.png',
         icon: moodIconUrl('flex'),
-        text: L(
+        text: LC(
           `${zhFlex}`,
           `${enFlex}`,
         ),
       },
       {
         id: 'humble',
-        label: L('轻松凡尔赛', 'Humblebrag'),
+        label: LC('轻松凡尔赛', 'Humblebrag'),
         iconPath: 'icons/mood-humble.png',
         icon: moodIconUrl('humble'),
-        text: L(
+        text: LC(
           `${zhHumble}`,
           `${enHumble}`,
         ),
       },
       {
         id: 'milestone',
-        label: L('阶段打卡', 'Milestone'),
+        label: LC('阶段打卡', 'Milestone'),
         iconPath: 'icons/mood-milestone.png',
         icon: moodIconUrl('milestone'),
-        text: L(
+        text: LC(
           `${zhMile}`,
           `${enMile}`,
         ),
       },
       {
         id: 'omg',
-        label: L('太夸张了', 'Unbelievable'),
+        label: LC('太夸张了', 'Unbelievable'),
         iconPath: 'icons/mood-omg.png',
         icon: moodIconUrl('omg'),
-        text: L(
+        text: LC(
           `${zhOmg}`,
           `${enOmg}`,
         ),
       },
       {
         id: 'mindblown',
-        label: L('我惊呆了', 'Mind blown'),
+        label: LC('我惊呆了', 'Mind blown'),
         iconPath: 'icons/mood-mindblown.png',
         icon: moodIconUrl('mindblown'),
-        text: L(
+        text: LC(
           `${zhMind}`,
           `${enMind}`,
         ),
       },
       {
         id: 'speechless',
-        label: L('绝了体', 'No kidding'),
+        label: LC('绝了体', 'No kidding'),
         iconPath: 'icons/mood-speechless.png',
         icon: moodIconUrl('speechless'),
-        text: L(
+        text: LC(
           `${zhSpeech}`,
           `${enSpeech}`,
         ),
       },
       {
         id: 'hype',
-        label: L('冲起来', "Let's go"),
+        label: LC('冲起来', "Let's go"),
         iconPath: 'icons/mood-hype.png',
         icon: moodIconUrl('hype'),
-        text: L(
+        text: LC(
           `${zhHype}`,
           `${enHype}`,
         ),

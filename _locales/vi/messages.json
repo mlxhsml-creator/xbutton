@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "XButton - Thu nhập & bài đăng hot cho nhà sáng tạo X"
+  },
+  "extShortName": {
+    "message": "XButton"
+  },
+  "extDescription": {
+    "message": "Theo dõi tiến độ, ước tính thu nhập và bài đăng hot ngay trong thanh bên x.com. Dữ liệu chỉ lưu trên thiết bị này."
+  },
+  "actionTitle": {
+    "message": "XButton"
+  }
+}

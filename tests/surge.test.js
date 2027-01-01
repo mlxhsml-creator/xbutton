@@ -164,7 +164,7 @@ test('语种矩阵：爆量日卡片在简/繁/英/日/韩与 auto 下都能渲�
   const strip = (h) => h.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/简体中文|繁體中文|日本語|한국어/g, ' ').replace(/\s+/g, ' ');
   const simpOnly = /[这个们为关数对过还进让给说时会从发后里样现开长东马见贝车门问间听写实认证题请谈据计设试调转达运选边阈较]/;
   try {
-    for (const lang of ['zh', 'tw', 'en', 'ja', 'ko', 'auto']) {
+    for (const lang of ['zh', 'tw', 'en', 'ja', 'ko', 'vi', 'auto']) {
       const real = lang === 'auto' ? 'zh' : lang;
       V.setLang(real);
       const settings = Object.assign({}, S.DEFAULT_SETTINGS, { lang, timezone: 'UTC' });
@@ -199,6 +199,12 @@ test('语种矩阵：爆量日卡片在简/繁/英/日/韩与 auto 下都能渲�
         assert.ok(t.includes('최근 7일 가중'), '韩文应翻译加权口径');
         assert.ok(!/[\u4e00-\u9fff]/.test(t), '韩文界面不应残留汉字');
       }
+      if (lang === 'vi') {
+        assert.ok(t.includes('Ngày bùng nổ') && t.includes('Kiểm tra bùng nổ') && t.includes('Khoảng ước tính'));
+        assert.ok(t.includes('so với cùng giờ hôm qua') && t.includes('ngưỡng'), '越南文浮层应翻译判定与阈值');
+        assert.ok(t.includes('gia quyền 7 ngày'), '越南文应翻译加权口径');
+        assert.ok(!/[\u4e00-\u9fff]/.test(t), '越南文界面不应残留汉字');
+      }
     }
   } finally {
     V.setLang('zh');
@@ -214,7 +220,7 @@ test('小时级爆量：各语种浮层文案与区间仍正常渲染', () => {
   acct = S.mergeOverview(acct, { daily: acct.daily, recent: { '2026-12-16': imps.reduce((s, v) => s + v, 0) }, recentHourly }, h0 + 5 * 3600000 + 60000, '2026-12-16', 'UTC');
   assert.equal(acct.surgeDays['2026-12-16'].rule, 'hour');
   try {
-    for (const lang of ['zh', 'tw', 'en', 'ja', 'ko']) {
+    for (const lang of ['zh', 'tw', 'en', 'ja', 'ko', 'vi']) {
       V.setLang(lang);
       const m = V.buildModel(acct, Object.assign({}, S.DEFAULT_SETTINGS, { lang, timezone: 'UTC' }), h0 + 5 * 3600000 + 60000);
       const html = V.render(m, { collapsed: false });
@@ -224,6 +230,7 @@ test('小时级爆量：各语种浮层文案与区间仍正常渲染', () => {
       if (lang === 'tw') assert.ok(text.includes('閾值 3×'), '繁体阈值应为閾值');
       if (lang === 'ja') assert.ok(text.includes('閾値 3倍'), '日文小时阈值应翻译');
       if (lang === 'ko') assert.ok(text.includes('임계값 3배'), '韩文小时阈值应翻译');
+      if (lang === 'vi') assert.ok(text.includes('ngưỡng 3×'), '越南文小时阈值应翻译');
     }
   } finally {
     V.setLang('zh');

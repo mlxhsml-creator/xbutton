@@ -61,7 +61,7 @@
   }
 
   function isEnLike(lang) {
-    return /^(en|ja|ko)/i.test(String(lang || ''));
+    return /^(en|ja|ko|vi)/i.test(String(lang || ''));
   }
 
   function trackLabel(trackId, lang) {
@@ -271,6 +271,7 @@
     const ja = rawLang.startsWith('ja');
     const ko = rawLang.startsWith('ko');
     const tw = rawLang.startsWith('tw');
+    const vi = rawLang.startsWith('vi');
     const twz = (x) => (tw && TWT() ? TWT().translate(x) : x);
     const n = top.length;
     const withMedia = top.filter((p) => p.media && p.media !== 'none').length;
@@ -278,15 +279,15 @@
     const avgLen = Math.round(top.reduce((s, p) => s + [...String(p.text || '')].length, 0) / n);
     const parts = [];
     if (withMedia >= Math.ceil(n * 0.6)) {
-      parts.push(en ? `${withMedia}/${n} with media` : (ja ? `${n}件中${withMedia}件に画像・動画` : (ko ? `${n}개 중 ${withMedia}개에 이미지·동영상` : twz(`${n} 篇里 ${withMedia} 篇带图或视频`))));
+      parts.push(en ? `${withMedia}/${n} with media` : (vi ? `${withMedia}/${n} bài có ảnh/video` : (ja ? `${n}件中${withMedia}件に画像・動画` : (ko ? `${n}개 중 ${withMedia}개에 이미지·동영상` : twz(`${n} 篇里 ${withMedia} 篇带图或视频`)))));
     } else if (withMedia === 0 && n >= 3) {
-      parts.push(en ? 'text-only focus' : (ja ? 'すべてテキストのみ' : (ko ? '모두 텍스트만' : twz('全部为纯文字表达'))));
+      parts.push(en ? 'text-only focus' : (vi ? 'chỉ tập trung chữ' : (ja ? 'すべてテキストのみ' : (ko ? '모두 텍스트만' : twz('全部为纯文字表达')))));
     }
     if (withList >= Math.max(2, Math.floor(n / 2))) {
-      parts.push(en ? 'structured lists' : (ja ? '箇条書きが多い' : (ko ? '불릿 리스트가 많음' : twz('多为分点清单体'))));
+      parts.push(en ? 'structured lists' : (vi ? 'nhiều danh sách gạch đầu dòng' : (ja ? '箇条書きが多い' : (ko ? '불릿 리스트가 많음' : twz('多为分点清单体')))));
     }
     if (avgLen > 0) {
-      parts.push(en ? `avg ${avgLen} chars` : (ja ? `平均 ${avgLen} 文字` : (ko ? `평균 ${avgLen}자` : twz(`平均 ${avgLen} 字`))));
+      parts.push(en ? `avg ${avgLen} chars` : (vi ? `trung bình ${avgLen} ký tự` : (ja ? `平均 ${avgLen} 文字` : (ko ? `평균 ${avgLen}자` : twz(`平均 ${avgLen} 字`)))));
     }
     return parts.join(' · ');
   }
@@ -300,7 +301,7 @@
     const sortBy = o.sortBy === 'velocity' ? 'velocity' : 'views';
     const limit = Math.max(1, Number(o.limit) || 5);
     const rawLang = String(o.lang || '').toLowerCase();
-    const lang = rawLang.startsWith('en') ? 'en' : (rawLang.startsWith('ja') ? 'ja' : (rawLang.startsWith('ko') ? 'ko' : (rawLang.startsWith('tw') ? 'tw' : 'zh')));
+    const lang = rawLang.startsWith('en') ? 'en' : (rawLang.startsWith('ja') ? 'ja' : (rawLang.startsWith('ko') ? 'ko' : (rawLang.startsWith('tw') ? 'tw' : (rawLang.startsWith('vi') ? 'vi' : 'zh'))));
     const cutoff = now - rangeDays * DAY_MS;
 
     const pool = (bm && Array.isArray(bm.posts) ? bm.posts : [])
@@ -574,7 +575,7 @@
     const o = opts || {};
     const includeStyleCards = o.includeStyleCards !== false;
     const rawLang = String(o.lang || '').toLowerCase();
-    const lang = rawLang.startsWith('en') ? 'en' : (rawLang.startsWith('ja') ? 'ja' : (rawLang.startsWith('ko') ? 'ko' : (rawLang.startsWith('tw') ? 'tw' : 'zh')));
+    const lang = rawLang.startsWith('en') ? 'en' : (rawLang.startsWith('ja') ? 'ja' : (rawLang.startsWith('ko') ? 'ko' : (rawLang.startsWith('tw') ? 'tw' : (rawLang.startsWith('vi') ? 'vi' : 'zh'))));
     const seen = new Set();
     const creators = [];
     for (const bm of Array.isArray(list) ? list : []) {
@@ -595,21 +596,23 @@
       }
       creators.push(item);
     }
-    const title = String(o.title || (lang === 'en' ? 'XButton Persona Pack' : (lang === 'ja' ? 'XButton・ペルソナパック' : (lang === 'ko' ? 'XButton · 페르소나 팩' : (lang === 'tw' ? 'X按鈕 · 寫作分身包' : 'X按钮 · 写作分身包'))))).trim().slice(0, 60);
+    const title = String(o.title || (lang === 'en' ? 'XButton Persona Pack' : (lang === 'vi' ? 'Gói Persona XButton' : (lang === 'ja' ? 'XButton・ペルソナパック' : (lang === 'ko' ? 'XButton · 페르소나 팩' : (lang === 'tw' ? 'X按鈕 · 寫作分身包' : 'X按钮 · 写作分身包')))))).trim().slice(0, 60);
     const payload = { v: 1, title, creators };
     const json = JSON.stringify(payload);
     const code = PACK_PREFIX + encodeBase64UrlUtf8(json);
-    const namesPreview = creators.slice(0, 8).map((c) => `${c.name}(@${c.handle})`).join(lang === 'en' ? ', ' : '、')
-      + (creators.length > 8 ? (lang === 'en' ? `, +${creators.length - 8} more` : (lang === 'ja' ? ` 他${creators.length - 8}名` : (lang === 'ko' ? ` 외 ${creators.length - 8}명` : (lang === 'tw' ? ` 等 ${creators.length} 位` : ` 等 ${creators.length} 位`)))) : '');
+    const namesPreview = creators.slice(0, 8).map((c) => `${c.name}(@${c.handle})`).join(lang === 'en' || lang === 'vi' ? ', ' : '、')
+      + (creators.length > 8 ? (lang === 'en' ? `, +${creators.length - 8} more` : (lang === 'vi' ? ` và ${creators.length - 8} người khác` : (lang === 'ja' ? ` 他${creators.length - 8}名` : (lang === 'ko' ? ` 외 ${creators.length - 8}명` : (lang === 'tw' ? ` 等 ${creators.length} 位` : ` 等 ${creators.length} 位`))))) : '');
     const shareText = lang === 'en'
-      ? `[${title} (${creators.length})]\nIncludes: ${namesPreview}\nCopy this message and open XButton Watch -> Import://n${code}`
+      ? `[${title} (${creators.length})]\nIncludes: ${namesPreview}\nCopy this message and open XButton Watch -> Import:\n${code}`
+      : (lang === 'vi'
+        ? `[${title} (${creators.length})]\nGồm: ${namesPreview}\nSao chép toàn bộ tin nhắn này rồi mở XButton Theo dõi -> Nhập để thêm hàng loạt:\n${code}`
       : (lang === 'ja'
         ? `【${title}（${creators.length}名）】\n内容：${namesPreview}\nこのメッセージ全体をコピーし、XButton「ベンチマーク → インポート」から一括追加：\n${code}`
         : (lang === 'ko'
           ? `【${title}(${creators.length}명)】\n포함: ${namesPreview}\n이 메시지 전체를 복사해 XButton「벤치마크 → 가져오기」에서 일괄 추가:\n${code}`
           : (lang === 'tw'
             ? `【${title}（${creators.length}位）】\n含：${namesPreview}\n複製整段訊息，打開X按鈕「對標 → 匯入」即可一鍵加入：\n${code}`
-            : `【${title}（${creators.length}位）】\n含：${namesPreview}\n复制整段消息，打开X按钮「对标 → 导入」即可一键加入：\n${code}`)));
+            : `【${title}（${creators.length}位）】\n含：${namesPreview}\n复制整段消息，打开X按钮「对标 → 导入」即可一键加入：\n${code}`))));
     return { code, shareText, count: creators.length, json };
   }
 

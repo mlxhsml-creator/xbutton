@@ -21,16 +21,18 @@
     if (TZ && typeof TZ.resolveTimezone === 'function') {
       return TZ.resolveTimezone(settings && settings.timezone, { lang });
     }
-    return lang === 'en' ? 'America/New_York' : (lang === 'ja' ? 'Asia/Tokyo' : (lang === 'ko' ? 'Asia/Seoul' : (lang === 'tw' ? 'Asia/Taipei' : 'Asia/Shanghai')));
+    return lang === 'vi' ? 'Asia/Ho_Chi_Minh' : (lang === 'en' ? 'America/New_York' : (lang === 'ja' ? 'Asia/Tokyo' : (lang === 'ko' ? 'Asia/Seoul' : (lang === 'tw' ? 'Asia/Taipei' : 'Asia/Shanghai'))));
   }
   /** 非中/英界面语言下追加输出语言要求，同时保留解析所需的标记 */
   function jaLocalizedPrompt(prompt, lang) {
-    if (!prompt || (lang !== 'ja' && lang !== 'ko' && lang !== 'tw')) return prompt;
+    if (!prompt || (lang !== 'ja' && lang !== 'ko' && lang !== 'tw' && lang !== 'vi')) return prompt;
     const note = lang === 'ja'
       ? 'Write all user-facing prose, analysis, and drafted posts/replies in natural Japanese.'
       : (lang === 'ko'
         ? 'Write all user-facing prose, analysis, and drafted posts/replies in natural Korean (한국어).'
-        : 'Write all user-facing prose, analysis, and drafted posts/replies in Traditional Chinese used in Taiwan (繁體中文), not Simplified Chinese.');
+        : (lang === 'vi'
+          ? 'Write all user-facing prose, analysis, and drafted posts/replies in natural Vietnamese (Tiếng Việt).'
+          : 'Write all user-facing prose, analysis, and drafted posts/replies in Traditional Chinese used in Taiwan (繁體中文), not Simplified Chinese.'));
     return String(prompt) + '\n\n[Output language] ' + note + ' Keep all required output markers and structures exactly as specified (e.g. WHY:, ANGLE:, ```text``` code fences, JSON keys and enum values such as risk codes).';
   }
 
@@ -3982,14 +3984,14 @@
         ui.replyGuard.voiceSyncing = false;
         if (seq !== rgScanSeq) return;
       }
-      const prompt = RG.buildBatchReplyPrompt({
+      const prompt = jaLocalizedPrompt(RG.buildBatchReplyPrompt({
         candidates: verified,
         dna: C.extractDna(acct.posts || [], Date.now()),
         voice: voicePayload,
         persona: settings.copilotPersona || '',
         myHandle: handle,
         lang,
-      });
+      }), lang);
       const aiRes = await callAiProvider(prompt, { timeoutMs: 55000 });
       if (seq !== rgScanSeq) return;
 
@@ -6722,9 +6724,11 @@
         ? { blue: '블루V', gold: '골드V', gray: '정부' }
         : (lang === 'tw'
           ? { blue: '藍V', gold: '金V', gray: '灰V' }
-          : (lang === 'en'
-            ? { blue: 'Blue', gold: 'Gold', gray: 'Gov' }
-            : { blue: '蓝V', gold: '金V', gray: '灰V' })));
+          : (lang === 'vi'
+            ? { blue: 'Tích xanh', gold: 'Vàng V', gray: 'Xám V' }
+            : (lang === 'en'
+              ? { blue: 'Blue', gold: 'Gold', gray: 'Gov' }
+              : { blue: '蓝V', gold: '金V', gray: '灰V' }))));
     for (const target of targets || []) {
       const host = target && target.userCol;
       if (!host || typeof host.appendChild !== 'function') continue;
@@ -6915,7 +6919,7 @@
     ensureNfbStyle();
     document.documentElement.dataset.xbuttonTheme = isDark() ? 'dark' : 'light';
     const lang = settings ? V.resolveLang(settings.lang) : 'zh';
-    const label = lang === 'ja' ? '未フォロー返し' : (lang === 'ko' ? '맞팔 아님 · 언팔로우' : (lang === 'tw' ? '未關注你 · 掉粉' : (lang === 'en' ? 'Not following you' : '未关注你 · 掉粉')));
+    const label = lang === 'ja' ? '未フォロー返し' : (lang === 'ko' ? '맞팔 아님 · 언팔로우' : (lang === 'tw' ? '未關注你 · 掉粉' : (lang === 'vi' ? 'Không theo dõi lại · Bỏ theo dõi' : (lang === 'en' ? 'Not following you' : '未关注你 · 掉粉'))));
 
     const seen = new Set();
     // 只遍历头像：每个"正在关注"用户行都有唯一头像 testid。

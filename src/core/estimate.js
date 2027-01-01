@@ -301,12 +301,15 @@
     const en = rawLang.startsWith('en');
     const ja = rawLang.startsWith('ja');
     const ko = rawLang.startsWith('ko');
+    const vi = rawLang.startsWith('vi');
     const tw = rawLang.startsWith('tw');
     const twz = (x) => (tw && TWT() ? TWT().translate(x) : x);
     const out = [];
     if (top.length < 3) return out;
     const n = top.length;
     const rest = pool.filter((p) => !top.includes(p));
+    // 按语言选一条文案：顺序 en / vi / ja / ko / tw / zh
+    const pick = (zh, enTxt, jaTxt, koTxt, viTxt) => (en ? enTxt : (vi ? viTxt : (ja ? jaTxt : (ko ? koTxt : twz(zh)))));
 
     const isArticle = top.every((p) => p.kind === 'article');
     const withMedia = top.filter((p) => p.media !== 'none').length;
@@ -316,29 +319,30 @@
     const allJa = (k) => (k === n ? `${n}件すべて` : `${n}件中${k}件`);
     const allEn = (k) => (k === n ? `All ${n}` : `${k} of ${n}`);
     const allKo = (k) => (k === n ? `${n}개 모두` : `${n}개 중 ${k}개`);
-    const all = (k) => (en ? allEn(k) : (ja ? allJa(k) : (ko ? allKo(k) : allZh(k))));
+    const allVi = (k) => (k === n ? `Cả ${n} bài` : `${n} bài có ${k} bài`);
+    const all = (k) => (en ? allEn(k) : (vi ? allVi(k) : (ja ? allJa(k) : (ko ? allKo(k) : allZh(k)))));
     if (isArticle) {
       /* 文章自带封面卡片，图片维度没有区分度，跳过 */
     } else if (video >= Math.ceil(n / 2)) {
-      out.push(en ? `${all(video)} have video` : (ja ? `${all(video)}に動画あり` : (ko ? `${all(video)}에 동영상 포함` : twz(`${all(video)}带视频`))));
+      out.push(pick(`${all(video)}带视频`, `${all(video)} have video`, `${all(video)}に動画あり`, `${all(video)}에 동영상 포함`, `${all(video)} có video`));
     } else if (withMedia >= Math.ceil(n * 0.6) && (restMediaPct == null || withMedia / n > restMediaPct + 0.15)) {
       const pctStr = restMediaPct != null ? Math.round(restMediaPct * 100) : null;
-      out.push(en
-        ? `${all(withMedia)} have images or video` + (pctStr != null ? ` (others ${pctStr}%)` : '')
-        : (ja
-          ? `${all(withMedia)}に画像または動画あり` + (pctStr != null ? `（その他 ${pctStr}%）` : '')
-          : (ko
-            ? `${all(withMedia)}에 이미지 또는 동영상 포함` + (pctStr != null ? ` (나머지 ${pctStr}%)` : '')
-            : twz(`${all(withMedia)}带图或视频` + (pctStr != null ? `（其余帖子 ${pctStr}%）` : '')))));
+      out.push(pick(
+        `${all(withMedia)}带图或视频` + (pctStr != null ? `（其余帖子 ${pctStr}%）` : ''),
+        `${all(withMedia)} have images or video` + (pctStr != null ? ` (others ${pctStr}%)` : ''),
+        `${all(withMedia)}に画像または動画あり` + (pctStr != null ? `（その他 ${pctStr}%）` : ''),
+        `${all(withMedia)}에 이미지 또는 동영상 포함` + (pctStr != null ? ` (나머지 ${pctStr}%)` : ''),
+        `${all(withMedia)} có ảnh hoặc video` + (pctStr != null ? ` (bài khác ${pctStr}%)` : '')
+      ));
     } else if (withMedia <= Math.floor(n * 0.4)) {
-      out.push(en ? `${all(n - withMedia)} are text-only` : (ja ? `${all(n - withMedia)}はテキストのみ` : (ko ? `${all(n - withMedia)}는 텍스트만` : twz(`${all(n - withMedia)}是纯文字`))));
+      out.push(pick(`${all(n - withMedia)}是纯文字`, `${all(n - withMedia)} are text-only`, `${all(n - withMedia)}はテキストのみ`, `${all(n - withMedia)}는 텍스트만`, `${all(n - withMedia)} chỉ có chữ`));
     }
 
     const buckets = {};
     for (const p of top) buckets[hourBucket(p.createdAt, tz)] = (buckets[hourBucket(p.createdAt, tz)] || 0) + 1;
     const [bk, bc] = Object.entries(buckets).sort((a, b) => b[1] - a[1])[0];
     if (bc >= Math.ceil(n / 2)) {
-      out.push(en ? `${bc} posted at ${bk}` : (ja ? `${bc}件が ${bk} に投稿` : (ko ? `${bc}개가 ${bk}에 게시` : twz(`${bc} 篇发在 ${bk}`))));
+      out.push(pick(`${bc} 篇发在 ${bk}`, `${bc} posted at ${bk}`, `${bc}件が ${bk} に投稿`, `${bc}개가 ${bk}에 게시`, `${bc} bài đăng lúc ${bk}`));
     }
 
     const avgLen = Math.round(top.reduce((s, p) => s + [...p.text].length, 0) / n);
@@ -346,26 +350,26 @@
     if (avgLen > 0) {
       if (isArticle) {
         if (restLen != null && restLen > 0 && Math.abs(avgLen - restLen) / Math.max(restLen, 1) > 0.3) {
-          out.push(en
-            ? `avg ${avgLen}-char title, ${avgLen > restLen ? 'longer' : 'shorter'} than others (${restLen})`
-            : (ja
-              ? `タイトル平均 ${avgLen} 文字、他の記事より${avgLen > restLen ? '長い' : '短い'}（${restLen} 文字）`
-              : (ko
-                ? `제목 평균 ${avgLen}자, 다른 글보다 ${avgLen > restLen ? '길음' : '짧음'} (${restLen}자)`
-                : twz(`标题平均 ${avgLen} 字，比其余文章${avgLen > restLen ? '长' : '短'}（${restLen} 字）`))));
+          out.push(pick(
+            `标题平均 ${avgLen} 字，比其余文章${avgLen > restLen ? '长' : '短'}（${restLen} 字）`,
+            `avg ${avgLen}-char title, ${avgLen > restLen ? 'longer' : 'shorter'} than others (${restLen})`,
+            `タイトル平均 ${avgLen} 文字、他の記事より${avgLen > restLen ? '長い' : '短い'}（${restLen} 文字）`,
+            `제목 평균 ${avgLen}자, 다른 글보다 ${avgLen > restLen ? '길음' : '짧음'} (${restLen}자)`,
+            `tiêu đề trung bình ${avgLen} ký tự, ${avgLen > restLen ? 'dài hơn' : 'ngắn hơn'} bài khác (${restLen})`
+          ));
         } else {
-          out.push(en ? `avg ${avgLen}-char title` : (ja ? `タイトル平均 ${avgLen} 文字` : (ko ? `제목 평균 ${avgLen}자` : twz(`标题平均 ${avgLen} 字`))));
+          out.push(pick(`标题平均 ${avgLen} 字`, `avg ${avgLen}-char title`, `タイトル平均 ${avgLen} 文字`, `제목 평균 ${avgLen}자`, `tiêu đề trung bình ${avgLen} ký tự`));
         }
       } else if (restLen != null && Math.abs(avgLen - restLen) / Math.max(restLen, 1) > 0.3) {
-        out.push(en
-          ? `avg ${avgLen} chars, ${avgLen > restLen ? 'longer' : 'shorter'} than others (${restLen})`
-          : (ja
-            ? `平均 ${avgLen} 文字、他のポストより${avgLen > restLen ? '長い' : '短い'}（${restLen} 文字）`
-            : (ko
-              ? `평균 ${avgLen}자, 다른 게시물보다 ${avgLen > restLen ? '길음' : '짧음'} (${restLen}자)`
-              : twz(`平均 ${avgLen} 字，比其余帖子${avgLen > restLen ? '长' : '短'}（${restLen} 字）`))));
+        out.push(pick(
+          `平均 ${avgLen} 字，比其余帖子${avgLen > restLen ? '长' : '短'}（${restLen} 字）`,
+          `avg ${avgLen} chars, ${avgLen > restLen ? 'longer' : 'shorter'} than others (${restLen})`,
+          `平均 ${avgLen} 文字、他のポストより${avgLen > restLen ? '長い' : '短い'}（${restLen} 文字）`,
+          `평균 ${avgLen}자, 다른 게시물보다 ${avgLen > restLen ? '길음' : '짧음'} (${restLen}자)`,
+          `trung bình ${avgLen} ký tự, ${avgLen > restLen ? 'dài hơn' : 'ngắn hơn'} bài khác (${restLen})`
+        ));
       } else {
-        out.push(en ? `avg ${avgLen} chars` : (ja ? `平均 ${avgLen} 文字` : (ko ? `평균 ${avgLen}자` : twz(`平均 ${avgLen} 字`))));
+        out.push(pick(`平均 ${avgLen} 字`, `avg ${avgLen} chars`, `平均 ${avgLen} 文字`, `평균 ${avgLen}자`, `trung bình ${avgLen} ký tự`));
       }
     }
 
