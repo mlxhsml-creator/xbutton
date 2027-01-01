@@ -4303,7 +4303,9 @@
     let blCount = 0;
     let sentCount = 0;
     let pendingReplyCount = 0;
+    let blueCount = 0;
     for (const it of items) {
+      if (it && it.authorBlue === true) blueCount++;
       if (it.sendStatus === 'sent') sentCount++;
       if (it.decision === 'reply') {
         replyCount++;
@@ -4319,10 +4321,12 @@
       <div class="rg-sub-info">
         <span class="rg-chip">${esc(winText)}</span>
         <span class="rg-chip is-brain">${esc(providerLabelText)}</span>
+        ${blueCount > 0 ? `<span class="rg-chip is-blue">${L('蓝V', 'Blue')} ${blueCount}</span>` : ''}
         ${rgVoiceName ? `<span class="rg-chip is-voice">${esc(L(`分身：${rgVoiceName}`, `Voice: ${rgVoiceName}`))}</span>` : ''}
         ${blFiltered > 0 ? `<span class="rg-chip is-bl">${esc(L(`已自动过滤 ${blFiltered} 条黑名单`, `${blFiltered} blocked filtered`))}</span>` : ''}
       </div>
       ${items.length && !isBusy && !isSending ? `<div class="rg-sub-acts">
+        <button type="button" class="link-btn" data-act="rg-select-blue">${L('仅选蓝V', 'Select Blue only')}</button>
         <button type="button" class="link-btn" data-act="rg-select-normal">${L('仅选正常评论', 'Select clean only')}</button>
         <button type="button" class="link-btn" data-act="rg-skip-all">${L('全跳过', 'Skip all')}</button>
       </div>` : ''}
@@ -4367,6 +4371,7 @@
     } else {
       bodyHtml = `<div class="rg-cards">${items.map((it) => {
         const dec = it.decision === 'reply' || it.decision === 'blacklist' ? it.decision : 'skip';
+        const isBlue = it.authorBlue === true;
         const risk = it.risk === 'bot' || it.risk === 'spam' || it.risk === 'review' ? it.risk : 'none';
         const riskLabel = risk === 'bot'
           ? L('🤖 疑似 AI 机器人', '🤖 Suspected AI Bot')
@@ -4417,13 +4422,13 @@
               <button type="button" class="rg-regen-btn" data-act="rg-regen-one" data-v="${esc(it.id)}"${cardDisabled ? ' disabled' : ''}>${L('重写', 'Rewrite')}</button>
             </div>`)
           : '';
-        return `<div class="rg-card dec-${esc(dec)}${it.sendStatus ? ` status-${esc(it.sendStatus)}` : ''}" data-rg-card="${esc(it.id)}">
+        return `<div class="rg-card dec-${esc(dec)}${isBlue ? ' is-blue' : ''}${it.sendStatus ? ` status-${esc(it.sendStatus)}` : ''}" data-rg-card="${esc(it.id)}">
           <div class="rg-card-main">
             <div class="rg-card-top">
               <div class="rg-author">
                 ${avaHtml}
                 <div class="rg-author-meta">
-                  <b>${esc(it.authorName || it.authorHandle)}</b>
+                  <b>${esc(it.authorName || it.authorHandle)}<span class="rel-v ${isBlue ? 'b' : 'n'}" title="${isBlue ? esc(L('X Premium 认证账号（蓝V）', 'X Premium verified account')) : esc(L('非蓝V账号', 'Not a Blue verified account'))}">${isBlue ? L('蓝V', 'Blue') : L('非蓝V', 'Non-Blue')}</span></b>
                   <span>@${esc(it.authorHandle)}${timeStr ? ` · ${esc(timeStr)}` : ''}</span>
                 </div>
               </div>

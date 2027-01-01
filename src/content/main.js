@@ -5637,6 +5637,16 @@
     } else if (act === 'rg-regen-one') {
       regenerateOneReplyGuardCard(v);
       return;
+    } else if (act === 'rg-select-blue') {
+      if (ui.replyGuard && Array.isArray(ui.replyGuard.items)) {
+        for (const it of ui.replyGuard.items) {
+          if (it.sendStatus === 'sent') continue;
+          it.decision = (it.authorBlue === true && it.risk === 'none' && String(it.replyText || '').trim()) ? 'reply' : 'skip';
+        }
+        ui.replyGuard.pendingCount = ui.replyGuard.items.filter((x) => x.decision === 'reply' && x.sendStatus !== 'sent').length;
+        renderRgModalPortal();
+      }
+      return;
     } else if (act === 'rg-select-normal') {
       if (ui.replyGuard && Array.isArray(ui.replyGuard.items)) {
         for (const it of ui.replyGuard.items) {

@@ -257,11 +257,22 @@
         || ''
       ).trim();
 
+      const rawKind = String(tw.authorVerifiedKind || '').toLowerCase();
+      const vType = Number(tw.authorVerifiedType) || 0;
+      let vKind = (rawKind === 'blue' || rawKind === 'gold' || rawKind === 'gray') ? rawKind : 'none';
+      if (vKind === 'none' && vType > 0) vKind = vType === 2 ? 'gold' : (vType === 3 || vType === 4 ? 'gray' : 'blue');
+      if (vKind === 'none' && tw.authorVerified === true) vKind = 'blue';
+      const authorBlue = vKind === 'blue';
+
       eligible.push({
         id: tid,
         authorHandle: author,
         authorName: String(tw.authorName || author).trim(),
         authorAvatar: String(tw.authorAvatar || '').trim(),
+        authorVerified: vKind !== 'none',
+        authorVerifiedKind: vKind,
+        authorVerifiedType: vType,
+        authorBlue,
         text,
         translatedText: String(tw.translatedText || '').trim(),
         translatedLang: String(tw.translatedLang || '').trim(),
@@ -274,10 +285,15 @@
       });
     }
 
-    eligible.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    // 蓝V账号优先推荐：蓝V在前，其余按时间倒序
+    eligible.sort((a, b) => {
+      if (a.authorBlue !== b.authorBlue) return a.authorBlue ? -1 : 1;
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
     return {
       candidates: eligible.slice(0, maxBatch),
       totalUnreplied: eligible.length,
+      blueCount: eligible.filter((x) => x.authorBlue).length,
       filteredBlacklistCount,
     };
   }
@@ -423,13 +439,16 @@
       } catch (e) { /* 忽略畸形 JSON，走兜底条目 */ }
     }
 
+    const anyBlue = list.some((c) => c && c.authorBlue === true);
     return list.map((c) => {
       const hit = byId.get(String(c.id)) || null;
       const rawRisk = hit && typeof hit.risk === 'string' ? hit.risk.trim().toLowerCase() : 'none';
       const risk = (rawRisk === 'bot' || rawRisk === 'spam' || rawRisk === 'review') ? rawRisk : 'none';
       const replyText = hit && typeof hit.reply === 'string' ? hit.reply.trim() : '';
       const riskNote = hit && typeof hit.riskNote === 'string' ? hit.riskNote.trim().slice(0, 60) : '';
-      const defaultDecision = risk === 'none' && replyText ? 'reply' : 'skip';
+      // 有蓝V候选时只默认推荐蓝V；整批无蓝V则维持原有“正常评论默认推荐”
+      const preferReply = (c && c.authorBlue === true) || !anyBlue;
+      const defaultDecision = risk === 'none' && replyText && preferReply ? 'reply' : 'skip';
       const blacklistReason = risk === 'bot' ? 'bot' : (risk === 'spam' ? 'spam' : 'skip');
       return Object.assign({}, c, {
         replyText,

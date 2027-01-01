@@ -546,3 +546,109 @@ test('评论区巡检支持韩语（한국어）：批量回复提示词与巡�
     V.setLang('zh');
   }
 });
+
+test('推文图解析保留作者蓝V认证类型，供评论区巡检使用', () => {
+  const C = require('../src/core/copilot.js');
+  const json = {
+    data: {
+      threaded_conversation_with_injections_v2: {
+        instructions: [{
+          entries: [{
+            content: {
+              itemContent: {
+                tweet_results: {
+                  result: {
+                    rest_id: 't1',
+                    legacy: {
+                      id_str: 't1',
+                      full_text: 'hello',
+                      created_at: 'Tue Dec 01 00:00:00 +0000 2026',
+                      in_reply_to_status_id_str: 'p1',
+                      in_reply_to_screen_name: 'creator',
+                    },
+                    core: {
+                      user_results: {
+                        result: {
+                          rest_id: 'u1',
+                          is_blue_verified: true,
+                          legacy: { screen_name: 'blue_user', name: 'Blue User', verified: true, is_blue_verified: true },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          }],
+        }],
+      },
+    },
+  };
+  const g = C.extractTweetGraphFromJson(json);
+  const node = g.byId.get('t1');
+  assert.ok(node, '应解析出推文节点');
+  assert.equal(node.authorHandle, 'blue_user');
+  assert.equal(node.authorVerified, true);
+  assert.equal(node.authorVerifiedKind, 'blue');
+  assert.equal(node.authorVerifiedType, 0);
+});
+
+test('评论区巡检区分蓝V与非蓝V：采集带认证字段、蓝V优先排序、默认只推荐蓝V', () => {
+  const now = Date.UTC(2027, 0, 1, 2, 0, 0);
+  const HOUR = 3600000;
+  const acct = S.emptyAccount('creator');
+  acct.posts = [{ id: 'p1', kind: 'post', createdAt: now - 2 * HOUR, text: '新功能发布了' }];
+  const tweets = [
+    { id: 'c_plain', authorHandle: 'plain_user', authorName: 'Plain', text: '不错，试试看', inReplyToStatusId: 'p1', createdAt: now - 10 * 60000 },
+    { id: 'c_blue', authorHandle: 'blue_user', authorName: 'Blue', text: '很有用', inReplyToStatusId: 'p1', createdAt: now - 40 * 60000, authorVerified: true, authorVerifiedKind: 'blue', authorVerifiedType: 1 },
+    { id: 'c_gold', authorHandle: 'gold_user', authorName: 'Gold', text: '支持一下', inReplyToStatusId: 'p1', createdAt: now - 20 * 60000, authorVerified: true, authorVerifiedKind: 'gold', authorVerifiedType: 2 },
+  ];
+  const col = RG.collectUnrepliedCandidates({
+    acct, tweets, myHandle: 'creator', myPosts: acct.posts, now, windowHours: 24, maxBatch: 5,
+  });
+  assert.equal(col.blueCount, 1);
+  assert.deepEqual(col.candidates.map((c) => c.id), ['c_blue', 'c_plain', 'c_gold']);
+  const blue = col.candidates.find((c) => c.id === 'c_blue');
+  assert.equal(blue.authorBlue, true);
+  assert.equal(blue.authorVerifiedKind, 'blue');
+  assert.equal(col.candidates.find((c) => c.id === 'c_gold').authorBlue, false);
+  assert.equal(col.candidates.find((c) => c.id === 'c_plain').authorBlue, false);
+
+  const raw = '```json\n[{"id":"c_plain","reply":"欢迎试试","risk":"none","riskNote":""},{"id":"c_blue","reply":"谢谢支持","risk":"none","riskNote":""},{"id":"c_gold","reply":"感谢","risk":"none","riskNote":""}]\n```';
+  const parsed = RG.parseBatchReplyResponse(raw, col.candidates);
+  assert.equal(parsed.find((x) => x.id === 'c_blue').decision, 'reply');
+  assert.equal(parsed.find((x) => x.id === 'c_plain').decision, 'skip');
+  assert.equal(parsed.find((x) => x.id === 'c_gold').decision, 'skip');
+
+  const noBlue = col.candidates.filter((c) => !c.authorBlue);
+  const parsedNoBlue = RG.parseBatchReplyResponse(raw, noBlue);
+  assert.equal(parsedNoBlue.find((x) => x.id === 'c_plain').decision, 'reply');
+});
+
+test('评论审查卡片显示蓝V/非蓝V标签与「仅选蓝V」按钮', () => {
+  const now = Date.UTC(2027, 0, 1, 2, 0, 0);
+  const m = V.buildModel(S.emptyAccount('creator'), Object.assign({}, S.DEFAULT_SETTINGS, { lang: 'zh' }), now);
+  const items = [
+    { id: 'c1', authorHandle: 'blue_user', authorName: 'Blue User', text: '很有用', replyText: '谢谢', risk: 'none', riskNote: '', decision: 'reply', blacklistReason: 'skip', authorBlue: true, createdAt: now - 100000 },
+    { id: 'c2', authorHandle: 'plain_user', authorName: 'Plain User', text: '试试看', replyText: '欢迎', risk: 'none', riskNote: '', decision: 'skip', blacklistReason: 'skip', authorBlue: false, createdAt: now - 200000 },
+  ];
+  try {
+    V.setLang('zh');
+    const html = V.renderReplyGuardModal(m, { replyGuard: { modalOpen: true, items, hasScanned: true } });
+    assert.ok(html.includes('data-act="rg-select-blue"') && html.includes('仅选蓝V'));
+    assert.ok(html.includes('蓝V') && html.includes('非蓝V'));
+    assert.ok(html.indexOf('data-rg-card="c1"') < html.indexOf('data-rg-card="c2"'));
+    assert.ok(/rg-card dec-reply is-blue/.test(html));
+    assert.ok(!/rg-card dec-skip is-blue/.test(html));
+
+    V.setLang('ja');
+    const htmlJa = V.renderReplyGuardModal(m, { replyGuard: { modalOpen: true, items, hasScanned: true } });
+    assert.ok(htmlJa.includes('青V') && htmlJa.includes('未認証') && htmlJa.includes('青Vのみ選択'));
+
+    V.setLang('ko');
+    const htmlKo = V.renderReplyGuardModal(m, { replyGuard: { modalOpen: true, items, hasScanned: true } });
+    assert.ok(htmlKo.includes('블루V') && htmlKo.includes('미인증') && htmlKo.includes('블루V만 선택'));
+  } finally {
+    V.setLang('zh');
+  }
+});

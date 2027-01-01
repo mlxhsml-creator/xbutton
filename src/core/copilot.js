@@ -1672,6 +1672,22 @@
     };
   }
 
+  /** 作者认证类型归一：gold / blue / gray / none（与 radar.classifyVerification 同规则） */
+  function classifyAuthorVerification(uRes, uLegacy) {
+    uRes = uRes || {};
+    uLegacy = uLegacy || {};
+    const rawType = uRes.verified_type != null ? uRes.verified_type : uLegacy.verified_type;
+    const tNum = Number(rawType);
+    const type = Number.isFinite(tNum) && tNum > 0 ? tNum : 0;
+    const blueFlag = !!(uRes.is_blue_verified || (uRes.legacy && uRes.legacy.is_blue_verified) || uLegacy.is_blue_verified);
+    const legacyV = !!(uLegacy.verified || (uRes.legacy && uRes.legacy.verified) || uRes.verified);
+    let kind = 'none';
+    if (type === 2) kind = 'gold';
+    else if (type === 3 || type === 4) kind = 'gray';
+    else if (type === 1 || blueFlag || legacyV) kind = 'blue';
+    return { verified: kind !== 'none', kind, type };
+  }
+
   function extractGraphTweetNode(result) {
     if (!result || typeof result !== 'object') return null;
     const tweet = result.tweet || result;
@@ -1699,11 +1715,15 @@
       ? `${articleTitle}${rawText ? ' — ' + rawText : ''}`
       : rawText;
     const tr = extractGraphTweetTranslation(tweet, text);
+    const av = classifyAuthorVerification(uRes, uLegacy);
     return {
       id,
       authorHandle,
       authorName,
       authorAvatar,
+      authorVerified: av.verified,
+      authorVerifiedKind: av.kind,
+      authorVerifiedType: av.type,
       createdAt,
       text,
       translatedText: tr.translatedText,
@@ -1735,6 +1755,9 @@
           authorHandle: node.authorHandle || (prev && prev.authorHandle) || '',
           authorName: node.authorName || (prev && prev.authorName) || '',
           authorAvatar: node.authorAvatar || (prev && prev.authorAvatar) || '',
+          authorVerified: node.authorVerified != null ? node.authorVerified : !!((prev && prev.authorVerified)),
+          authorVerifiedKind: node.authorVerifiedKind || (prev && prev.authorVerifiedKind) || 'none',
+          authorVerifiedType: node.authorVerifiedType != null ? node.authorVerifiedType : ((prev && prev.authorVerifiedType) || 0),
           createdAt: node.createdAt || (prev && prev.createdAt) || 0,
           inReplyToStatusId: node.inReplyToStatusId || (prev && prev.inReplyToStatusId) || '',
           inReplyToScreenName: node.inReplyToScreenName || (prev && prev.inReplyToScreenName) || '',
@@ -1757,11 +1780,15 @@
         const noteRest = tw.note_tweet && tw.note_tweet.note_tweet_results && tw.note_tweet.note_tweet_results.result && tw.note_tweet.note_tweet_results.result.text;
         const parsedTime = tw.created_at ? Date.parse(tw.created_at) : 0;
         const rawAv = u.profile_image_url_https || u.profile_image_url || '';
+        const av = classifyAuthorVerification(u, null);
         saveNode({
           id,
           authorHandle: String(u.screen_name || '').trim(),
           authorName: String(u.name || u.screen_name || '').trim(),
           authorAvatar: typeof rawAv === 'string' && rawAv.startsWith('http') ? rawAv : '',
+          authorVerified: av.verified,
+          authorVerifiedKind: av.kind,
+          authorVerifiedType: av.type,
           createdAt: Number.isFinite(parsedTime) && parsedTime > 0 ? parsedTime : 0,
           text: cleanGraphTweetText(noteRest || tw.full_text || tw.text || ''),
           translatedText: '',
