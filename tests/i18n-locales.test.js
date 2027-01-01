@@ -574,6 +574,38 @@ test('运行时切换语言：正反向往返一致、逐语种轮转无状态�
   }
 });
 
+test('速度徽章 aria-label：6 语种正反向验证（正=本语种单位，反=不串语；含往返切换）', () => {
+  const ins = { viewsLabel: '2.5K', velocityLabel: '1.2K/h' };
+  const unit = { zh: '浏览量', tw: '瀏覽量', en: 'Views', ja: '表示回数', ko: '조회수', vi: 'Lượt xem' };
+  try {
+    for (const lang of LANGS) {
+      V.setLang(lang);
+      const s = V.velocityAriaLabel(ins);
+      // 正向：本语种单位出现，且数值未丢
+      assert.ok(s.includes(unit[lang]), `[${lang}] 应含本语种单位 ${unit[lang]}，实际: ${s}`);
+      assert.ok(s.includes('2.5K') && s.includes('1.2K/h'), `[${lang}] 应保留数值: ${s}`);
+      // 反向：不得串入其它语种文字
+      if (lang !== 'zh' && lang !== 'tw' && lang !== 'ja') assert.ok(!RE.han.test(s), `[${lang}] 不应含汉字: ${s}`);
+      if (lang !== 'ja') assert.ok(!RE.kana.test(s), `[${lang}] 不应含假名: ${s}`);
+      if (lang !== 'ko') assert.ok(!RE.hangul.test(s), `[${lang}] 不应含谚文: ${s}`);
+      if (lang !== 'vi') assert.ok(!RE.vi.test(s), `[${lang}] 不应含越南语声调字符: ${s}`);
+      if (lang === 'tw') assert.equal(s.match(new RegExp(RE.simp.source, 'g')), null, `[tw] 不应含简体字: ${s}`);
+    }
+    // 正反向往返：vi → zh → vi 与 zh → vi → zh 各自稳定
+    V.setLang('vi'); const viFirst = V.velocityAriaLabel(ins);
+    V.setLang('zh'); const zhFirst = V.velocityAriaLabel(ins);
+    assert.equal(zhFirst, '2.5K 浏览量 · 1.2K/h');
+    V.setLang('vi'); assert.equal(V.velocityAriaLabel(ins), viFirst, 'vi → zh → vi 应还原');
+    V.setLang('zh'); assert.equal(V.velocityAriaLabel(ins), zhFirst, 'zh → vi → zh 应还原');
+    // 缺字段时不出现 undefined/NaN
+    V.setLang('vi');
+    const empty = V.velocityAriaLabel({});
+    assert.ok(!/undefined|NaN/.test(empty), `空数据不应出现 undefined/NaN: ${empty}`);
+  } finally {
+    V.setLang('zh');
+  }
+});
+
 test('业务模块多语言（正向本地化 + 反向不串语）：洞察、雷达归因、对标摘要、分享包、巡检提示词', () => {
   const topPosts = [
     { id: 'a', kind: 'post', media: 'video', text: 'hello world', createdAt: NOW - 3600000, impressions: 100 },

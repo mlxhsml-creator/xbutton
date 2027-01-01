@@ -1416,6 +1416,13 @@
     return `${svg}<span class="xbutton-vel-num">${esc(label)}</span>`;
   }
 
+  /** 注入到 x.com 帖子的速度徽章 aria-label：单位文案按当前语言本地化 */
+  function velocityAriaLabel(insight) {
+    const ins = insight || {};
+    const head = ins.viewsLabel || ins.velocityLabel || '';
+    return `${head} ${L('浏览量', 'Views')} · ${ins.velocityLabel || ''}`;
+  }
+
   function fmtPopoverDateTime(ms, lang, ageMs, tz) {
     const lc = String(lang || LANG || 'zh').slice(0, 2).toLowerCase();
     const isEn = lc === 'en';
@@ -4770,7 +4777,7 @@
     return 'mounted';
   }
 
-  const api = { MASCOT_MINI_SVG, SCHOLAR_MASCOT_SVG, VELOCITY_MASCOT_SVGS, AI_ENGINE_SPIRITS, FLAG_SVGS, renderGrokQuotaBoxInner, renderVelocityBadgeInner, renderVelocityPopover, buildModel, render, renderVoicePicker, renderCopilotBubble, renderCopilotParts, renderReplyGuardPeek, renderReplyGuardModal, renderReplyGuardSettingsModal, renderPackImportPreview, renderExposureModal, renderExposureModalInner, gainTableToText, gainTableRows, patchOverlayShell, resetOverlayShell, clampFloatingPos, fmtCount, fmtCountK, fmtPlain, fmtMoney, fmtDay, fmtAgo, esc, LINKS, STORE_ID, reviewUrl, resolveLang, setLang, resolveTimezone, setTimezone, getTimezone, L, LC, brandName };
+  const api = { MASCOT_MINI_SVG, SCHOLAR_MASCOT_SVG, VELOCITY_MASCOT_SVGS, AI_ENGINE_SPIRITS, FLAG_SVGS, renderGrokQuotaBoxInner, renderVelocityBadgeInner, velocityAriaLabel, renderVelocityPopover, buildModel, render, renderVoicePicker, renderCopilotBubble, renderCopilotParts, renderReplyGuardPeek, renderReplyGuardModal, renderReplyGuardSettingsModal, renderPackImportPreview, renderExposureModal, renderExposureModalInner, gainTableToText, gainTableRows, patchOverlayShell, resetOverlayShell, clampFloatingPos, fmtCount, fmtCountK, fmtPlain, fmtMoney, fmtDay, fmtAgo, esc, LINKS, STORE_ID, reviewUrl, resolveLang, setLang, resolveTimezone, setTimezone, getTimezone, L, LC, brandName };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.XP = Object.assign(root.XP || {}, { view: api });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
