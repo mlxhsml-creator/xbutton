@@ -51,4 +51,4 @@
 
 ## 源码获取
 
-本版本的完整对应源码随发布页面的 `XButton-0.1.26-source.zip` 一并提供，并应同时放入公开源码仓库 <https://github.com/mlxhsml-creator/xbutton>。扩展面板底栏的“来源”链接指向该公开仓库；上游项目的署名与修改声明以本文件为准。
+本版本的完整对应源码随发布页面的 `XButton-0.1.27-source.zip` 一并提供，并应同时放入公开源码仓库 <https://github.com/mlxhsml-creator/xbutton>。扩展面板底栏的“来源”链接指向该公开仓库；上游项目的署名与修改声明以本文件为准。

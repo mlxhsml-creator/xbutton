@@ -45,7 +45,7 @@ This is a modified fork of **`mileson/xguru`**, not the official upstream releas
 - License: **AGPL-3.0-only**, full text in [LICENSE](LICENSE)
 - Modification period: 2026-12-16 to 2026-12-31
 - Change log and asset attribution: [NOTICE.md](NOTICE.md)
-- Complete corresponding source: `XButton-0.1.26-source.zip` published alongside the extension package, plus the full source repository (including all tests and scripts)
+- Complete corresponding source: `XButton-0.1.27-source.zip` published alongside the extension package, plus the full source repository (including all tests and scripts)
 
 Key changes: rebranded to "XButton / X按钮", recolored to macaron purple, redrew the main/mood/template icons, removed cloud sync, paid Pro services, curated packs, and store links, and reworked local analytics, export, relationship hints, assistant features, and documentation.
 
