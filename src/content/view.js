@@ -829,7 +829,7 @@
       : '';
     const todayTip = tip(L(`今日实时曝光 · ${fmtDay(td.date)}`, `Today live · ${fmtDay(td.date)}`), [
       [L('今日总曝光', 'Total today'), td.total.toLocaleString('en-US'), true],
-      td.estVerified != null && [L(vExact ? '认证曝光（官方）' : (hasRange ? '估算认证曝光（区间）' : '估算认证曝光'), vExact ? 'Verified (official)' : (hasRange ? 'Est. verified (range)' : 'Est. verified')), vExact ? td.estVerified.toLocaleString('en-US') : (hasRange ? `~${estLo.toLocaleString('en-US')}–${estHi.toLocaleString('en-US')}` : L(`约 ${td.estVerified.toLocaleString('en-US')}`, `~${td.estVerified.toLocaleString('en-US')}`)), true],
+      td.estVerified != null && [L(vExact ? '认证曝光（官方）' : (hasRange ? '估算认证曝光（区间）' : '估算认证曝光'), vExact ? 'Verified (official)' : (hasRange ? 'Est. verified (range)' : 'Est. verified')), vExact ? td.estVerified.toLocaleString('en-US') : (hasRange ? L(`约 ${estLo.toLocaleString('en-US')}–${estHi.toLocaleString('en-US')}`, `~${estLo.toLocaleString('en-US')}–${estHi.toLocaleString('en-US')}`) : L(`约 ${td.estVerified.toLocaleString('en-US')}`, `~${td.estVerified.toLocaleString('en-US')}`)), true],
       surge && [L('爆量判定', 'Surge check'), surge.rule === 'hour'
         ? L(`本小时新增约 ${fmtRatio(surge.hourRatio)}× 前几小时均值（阈值 3×）`, `last hour ≈ ${fmtRatio(surge.hourRatio)}× prior-hour avg (threshold 3×)`)
         : L(`${surge.prevIsSameTime ? '较昨日同期' : '较昨日全天'} ${fmtRatio(surge.dayRatio)}×（阈值 1.8×）`, `${surge.prevIsSameTime ? 'vs same time yesterday' : 'vs yesterday total'} ${fmtRatio(surge.dayRatio)}× (threshold 1.8×)`)],

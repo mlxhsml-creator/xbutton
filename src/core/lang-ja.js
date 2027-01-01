@@ -673,7 +673,7 @@
     "e.g. Short punchy lines, concrete takeaways…": "例：口語の短い文、具体的な実践ポイント…",
     "Tell me your style — I'll draft in your voice!": "口調を教えてください。あなたのスタイルで書きます！",
     "Verified views now use X's official daily figure (exact). X publishes daily verified data 1–2 days late; this card auto-switches from estimate to the official figure once available. Click to open X Analytics.": "認証表示回数はX公式の当日データ（確定値）を使用しています。Xの日次データは通常1〜2日遅れて更新され、届くと推定から公式値に自動で切り替わります。クリックでX公式アナリティクスを開きます。",
-    "X hourly backfill updates total views only, without splitting verified users. Until the official daily figure arrives (1–2 day lag), verified views are estimated from your recent share. Click to open X Analytics.": "Xの時間別バックフィルは総表示回数のみを更新し、認証ユーザーを区別しません。公式の日次データが届くまで（1〜2日の遅延）、認証表示回数は直近の認証比率から推定しています。クリックでX公式アナリティクスを開きます。",
+    "X hourly backfill updates total views only, without splitting verified users. Until the official daily figure arrives (1–2 day lag), verified views are estimated from a 7-day recency-weighted verified share (falls back to 14/30 days when data is thin). Click to open X Analytics.": "Xの時間別バックフィルは総表示回数のみを更新し、認証ユーザーを区別しません。公式の日次データが届くまで（1〜2日の遅延）、認証表示回数は直近7日の加重認証比率から推定しています（データが少ない場合は14/30日に自動切替）。クリックでX公式アナリティクスを開きます。",
     "Sprout": "新芽",
     "Trending": "伸び盛り",
     "Viral": "大バズ",
@@ -713,6 +713,13 @@
   };
 
   const TPL = [
+    ["vs same time yesterday {0}× (threshold 1.8×)", "昨日同時刻比 {0}倍（閾値 1.8倍）"],
+    ["vs yesterday total {0}× (threshold 1.8×)", "昨日一日比 {0}倍（閾値 1.8倍）"],
+    ["last hour ≈ {0}× prior-hour avg (threshold 3×)", "直近1時間は直前数時間の平均の約{0}倍（閾値 3倍）"],
+    ["share × 0.85, ±25% ({0}%–{1}%)", "比率 × 0.85、±25%（{0}%〜{1}%）"],
+    ["weighted {0}d ({1}d with data)", "直近{0}日加重（有効{1}日）"],
+    ["weighted {0}d", "直近{0}日加重"],
+    ["~{0}–{1}", "約{0}–{1}"],
     ["{0} – {1}", "{0} – {1}"],
     ["{0}m ago", "{0}分前"],
     ["{0}h ago", "{0}時間前"],

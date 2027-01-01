@@ -673,7 +673,7 @@
     "e.g. Short punchy lines, concrete takeaways…": "예: 짧고 임팩트 있는 문장, 구체적인 핵심…",
     "Tell me your style — I'll draft in your voice!": "스타일을 알려 주세요. 그 말투로 초안을 써 드릴게요!",
     "Verified views now use X's official daily figure (exact). X publishes daily verified data 1–2 days late; this card auto-switches from estimate to the official figure once available. Click to open X Analytics.": "이제 인증 조회수는 X의 공식 일일 수치(정확한 수치)를 사용합니다. X는 매일 검증된 데이터를 1~2일 늦게 게시합니다. 이 카드는 사용 가능한 경우 추정치에서 공식 수치로 자동 전환됩니다. X Analytics를 열려면 클릭하세요.",
-    "X hourly backfill updates total views only, without splitting verified users. Until the official daily figure arrives (1–2 day lag), verified views are estimated from your recent share. Click to open X Analytics.": "X 시간별 백업 광고는 인증 사용자를 분할하지 않고 총 조회수만 업데이트합니다. 공식적인 일일 수치가 나올 때까지(1~2일 지연) 인증 조회수는 최근 공유를 기준으로 추정됩니다. X Analytics를 열려면 클릭하세요.",
+    "X hourly backfill updates total views only, without splitting verified users. Until the official daily figure arrives (1–2 day lag), verified views are estimated from a 7-day recency-weighted verified share (falls back to 14/30 days when data is thin). Click to open X Analytics.": "X 시간별 백필은 총 조회수만 업데이트하며 인증 사용자를 구분하지 않습니다. 공식 일별 데이터가 도착할 때까지(1~2일 지연) 인증 조회수는 최근 7일 가중 인증 비중으로 추정합니다(데이터가 적으면 14/30일로 자동 전환). X Analytics를 열려면 클릭하세요.",
     "Sprout": "새싹",
     "Trending": "트렌딩",
     "Viral": "바이럴",
@@ -712,6 +712,13 @@
   };
 
   const TPL = [
+    ["vs same time yesterday {0}× (threshold 1.8×)", "어제 같은 시간 대비 {0}배(임계값 1.8배)"],
+    ["vs yesterday total {0}× (threshold 1.8×)", "어제 하루 대비 {0}배(임계값 1.8배)"],
+    ["last hour ≈ {0}× prior-hour avg (threshold 3×)", "직전 1시간은 이전 시간 평균의 약 {0}배(임계값 3배)"],
+    ["share × 0.85, ±25% ({0}%–{1}%)", "비중 × 0.85, ±25% ({0}%~{1}%)"],
+    ["weighted {0}d ({1}d with data)", "최근 {0}일 가중(유효 {1}일)"],
+    ["weighted {0}d", "최근 {0}일 가중"],
+    ["~{0}–{1}", "~{0}–{1}"],
     ["{0} – {1}", "{0} – {1}"],
     ["{0}m ago", "{0}분 전"],
     ["{0}h ago", "{0}시간 전"],
