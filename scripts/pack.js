@@ -24,7 +24,7 @@ function walk(dir, base, out) {
     const full = path.join(dir, name);
     const rel = path.relative(base, full).replace(/\\/g, '/');
     if (fs.statSync(full).isDirectory()) walk(full, base, out);
-    else if (name !== '.DS_Store') out.push({ full, rel });
+    else if (name !== '.DS_Store' && !name.endsWith('.miora')) out.push({ full, rel });
   }
 }
 
