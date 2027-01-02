@@ -16,7 +16,8 @@ const DIST = path.join(ROOT, 'dist');
 const pkg = require(path.join(ROOT, 'package.json'));
 const OUT = path.join(DIST, `XButton-${pkg.version}.zip`);
 
-const INCLUDE_DIRS = ['_locales', 'icons', 'src', 'docs'];
+// docs/ 只留在仓库与源码包里（预览截图体积大，扩展运行不需要），不进安装包
+const INCLUDE_DIRS = ['_locales', 'icons', 'src'];
 const INCLUDE_FILES = ['manifest.json', 'README.md', 'README.en.md', 'LICENSE', 'NOTICE.md'];
 
 function walk(dir, base, out) {
