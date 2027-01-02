@@ -24,6 +24,7 @@
   const KO = (root.XP && root.XP.langKo) || (typeof require === 'function' ? require('../core/lang-ko.js') : null);
   const VI = (root.XP && root.XP.langVi) || (typeof require === 'function' ? require('../core/lang-vi.js') : null);
   const TW = (root.XP && root.XP.langTw) || (typeof require === 'function' ? require('../core/lang-tw.js') : null);
+  const M = (root.XP && root.XP.mascots) || (typeof require === 'function' ? require('./mascots.js') : null);
 
   /* ---------- 语言 ---------- */
 
@@ -1250,162 +1251,12 @@
     verified: '<svg viewBox="0 0 22 22" width="13" height="13" aria-hidden="true" style="flex:none"><path fill="currentColor" d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816z"/><path fill="#fff" d="M9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"/></svg>',
   };
 
-  const MASCOT_CLOUD_SVG = `<svg class="cp-mascot-svg" viewBox="0 0 88 80" width="66" height="60" aria-hidden="true">
-    <ellipse class="cp-m-aura" cx="48" cy="68" rx="22" ry="5.5" fill="#5bc0ff"/>
-    <path class="cp-m-star" fill="#f5b301" d="M14 14 16.3 20.7 23 23 16.3 25.3 14 32 11.7 25.3 5 23 11.7 20.7Z"/>
-    <g class="cp-m-sparks">
-      <path class="cp-m-sp sp1" fill="#f5b301" d="M18 3 19.7 7.8 24.5 9.5 19.7 11.2 18 16 16.3 11.2 11.5 9.5 16.3 7.8Z"/>
-      <path class="cp-m-sp sp2" fill="#c084fc" d="M78 6 79.7 10.6 84.3 12.3 79.7 14 78 18.6 76.3 14 71.7 12.3 76.3 10.6Z"/>
-      <path class="cp-m-sp sp3" fill="#5bc0ff" d="M84 31 85.4 34.6 89 36 85.4 37.4 84 41 82.6 37.4 79 36 82.6 34.6Z"/>
-      <path class="cp-m-sp sp4" fill="#f5b301" d="M8 38 9.2 41.3 12.5 42.5 9.2 43.7 8 47 6.8 43.7 3.5 42.5 6.8 41.3Z"/>
-    </g>
-    <g class="cp-m-wand">
-      <line x1="74" y1="44" x2="86" y2="22" stroke="#f5b301" stroke-width="3" stroke-linecap="round"/>
-      <path fill="#fde047" d="M87 13 88.9 18.6 94.5 20.5 88.9 22.4 87 28 85.1 22.4 79.5 20.5 85.1 18.6Z"/>
-    </g>
-    <g class="cp-m-body">
-      <path fill="#A78BFA" d="M48 11c5.2 0 9.7 3 11.7 7.4 4.8-.6 9.7 1.7 12.2 6.1 2.4 4.3 1.9 9.5-.9 13.3 3.7 3.2 4.8 8.6 2.3 13.1-2.5 4.6-7.7 6.8-12.7 5.7-2.4 4.4-7.1 7.2-12.6 7.2-5.4 0-10.1-2.8-12.5-7.1-5 1.1-10.2-1.2-12.7-5.8-2.4-4.5-1.4-9.8 2.3-13-2.9-3.8-3.3-9-1-13.3 2.5-4.4 7.4-6.7 12.2-6.1C38.3 14 42.8 11 48 11Z"/>
-      <g class="cp-m-eyes">
-        <rect fill="#ffffff" x="39" y="29" width="5.5" height="10" rx="2.75" transform="rotate(-8 41.7 34)"/>
-        <rect fill="#ffffff" x="51" y="29" width="5.5" height="10" rx="2.75" transform="rotate(6 53.7 34)"/>
-      </g>
-      <path d="M43 44.5c2.2 2.2 6.8 2.2 9 0" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
-      <path class="cp-m-arm-l" d="M28 50c-3.5 3.8-4 8.2-1.5 11.2 2.2 2.6 6.2 2.4 8.5-.4" fill="none" stroke="#A78BFA" stroke-width="7.5" stroke-linecap="round"/>
-      <path class="cp-m-arm-r" d="M68 50c3.5 3.8 4 8.2 1.5 11.2-2.2 2.6-6.2 2.4-8.5-.4" fill="none" stroke="#A78BFA" stroke-width="7.5" stroke-linecap="round"/>
-    </g>
-  </svg>`;
-
-  const MASCOT_MINI_SVG = `<svg class="xbutton-feed-mascot" viewBox="0 0 88 80" width="22" height="20" aria-hidden="true">
-    <path fill="#f5b301" d="M14 14 16.3 20.7 23 23 16.3 25.3 14 32 11.7 25.3 5 23 11.7 20.7Z"/>
-    <path fill="#A78BFA" d="M48 11c5.2 0 9.7 3 11.7 7.4 4.8-.6 9.7 1.7 12.2 6.1 2.4 4.3 1.9 9.5-.9 13.3 3.7 3.2 4.8 8.6 2.3 13.1-2.5 4.6-7.7 6.8-12.7 5.7-2.4 4.4-7.1 7.2-12.6 7.2-5.4 0-10.1-2.8-12.5-7.1-5 1.1-10.2-1.2-12.7-5.8-2.4-4.5-1.4-9.8 2.3-13-2.9-3.8-3.3-9-1-13.3 2.5-4.4 7.4-6.7 12.2-6.1C38.3 14 42.8 11 48 11Z"/>
-    <rect fill="#ffffff" x="39" y="29" width="5.5" height="10" rx="2.75" transform="rotate(-8 41.7 34)"/>
-    <rect fill="#ffffff" x="51" y="29" width="5.5" height="10" rx="2.75" transform="rotate(6 53.7 34)"/>
-    <path d="M43 44.5c2.2 2.2 6.8 2.2 9 0" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
-  </svg>`;
-
-  const SCHOLAR_MASCOT_SVG = `<svg class="xbutton-scholar-mascot" viewBox="0 0 88 80" width="24" height="22" aria-hidden="true">
-    <path class="xbutton-sm-star" fill="#f5b301" d="M12 18 14.1 23.4 19.5 25.5 14.1 27.6 12 33 9.9 27.6 4.5 25.5 9.9 23.4Z"/>
-    <path fill="#A78BFA" d="M48 21c5.2 0 9.7 2.8 11.7 7 4.8-.6 9.7 1.6 12.2 5.8 2.4 4.1 1.9 9.1-.9 12.8 3.7 3 4.8 8.2 2.3 12.5-2.5 4.4-7.7 6.5-12.7 5.4-2.4 4.2-7.1 6.9-12.6 6.9-5.4 0-10.1-2.7-12.5-6.8-5 1.1-10.2-1.1-12.7-5.5-2.4-4.3-1.4-9.4 2.3-12.5-2.9-3.6-3.3-8.6-1-12.7 2.5-4.2 7.4-6.4 12.2-5.8C38.3 23.8 42.8 21 48 21Z"/>
-    <path fill="#0284c7" fill-opacity="0.38" d="M71.9 33.8c2.4 4.1 1.9 9.1-.9 12.8 3.7 3 4.8 8.2 2.3 12.5-2.5 4.4-7.7 6.5-12.7 5.4-2.4 4.2-7.1 6.9-12.6 6.9-5.4 0-10.1-2.7-12.5-6.8-4.5 1-9.1-.8-11.7-4.4 4.4 2.4 9.7 3.2 15.4 2.4 14.3-2 25.4-13.1 27.6-27.1 1.7-1 3.5-1.4 5.1-1.7Z"/>
-    <g class="xbutton-sm-cap">
-      <path fill="#1e293b" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round" d="M32 23h32v5.5c-8 4-24 4-32 0Z"/>
-      <polygon fill="#334155" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round" points="48,5 76,16.5 48,27 20,16.5"/>
-      <path d="M48 15.5l22 4.5v13.5" fill="none" stroke="#f5b301" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle fill="#fde047" cx="48" cy="15.5" r="2.6"/>
-      <ellipse fill="#fde047" cx="70" cy="35.5" rx="2.6" ry="3.4"/>
-    </g>
-    <rect fill="#ffffff" x="35.5" y="38.5" width="5" height="8.6" rx="2.5"/>
-    <rect fill="#ffffff" x="53.5" y="38.5" width="5" height="8.6" rx="2.5"/>
-    <circle fill="#e0f2fe" fill-opacity="0.22" stroke="#0f172a" stroke-width="2.8" cx="38" cy="43" r="8.2"/>
-    <circle fill="#e0f2fe" fill-opacity="0.22" stroke="#0f172a" stroke-width="2.8" cx="56" cy="43" r="8.2"/>
-    <path d="M46.2 43h1.6" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
-    <path d="M42.5 55.5c2.4 2.3 7.1 2.3 9.5 0" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
-  </svg>`;
-
-  const VELOCITY_MASCOT_SVGS = {
-    sprout: `<svg class="xbutton-vel-ic xbutton-vm-sprout" viewBox="0 0 88 80" width="18" height="16" aria-hidden="true">
-      <path class="xbutton-vm-prop" d="M48 17V6" stroke="#16a34a" stroke-width="4.4" stroke-linecap="round"/>
-      <path class="xbutton-vm-prop" fill="#86efac" d="M48 10c-4-7.5-13.5-7.5-15.5-1 3 5.5 11.5 6.5 15.5 1Z"/>
-      <path class="xbutton-vm-prop" fill="#16a34a" d="M48 10c4-7.5 13.5-7.5 15.5-1-3 5.5-11.5 6.5-15.5 1Z"/>
-      <path fill="#4ade80" d="M48 16c5.2 0 9.7 2.8 11.7 7 4.8-.6 9.7 1.6 12.2 5.8 2.4 4.1 1.9 9.1-.9 12.8 3.7 3 4.8 8.2 2.3 12.5-2.5 4.4-7.7 6.5-12.7 5.4-2.4 4.2-7.1 6.9-12.6 6.9-5.4 0-10.1-2.7-12.5-6.8-5 1.1-10.2-1.1-12.7-5.5-2.4-4.3-1.4-9.4 2.3-12.5-2.9-3.6-3.3-8.6-1-12.7 2.5-4.2 7.4-6.4 12.2-5.8C38.3 18.8 42.8 16 48 16Z"/>
-      <path fill="#22c55e" fill-opacity="0.55" d="M71.9 28.8c2.4 4.1 1.9 9.1-.9 12.8 3.7 3 4.8 8.2 2.3 12.5-2.5 4.4-7.7 6.5-12.7 5.4-2.4 4.2-7.1 6.9-12.6 6.9-5.4 0-10.1-2.7-12.5-6.8-4.5 1-9.1-.8-11.7-4.4 4.4 2.4 9.7 3.2 15.4 2.4 14.3-2 25.4-13.1 27.6-27.1 1.7-1 3.5-1.4 5.1-1.7Z"/>
-      <rect fill="#0f4c24" x="39" y="33" width="5.2" height="9" rx="2.6" transform="rotate(-6 41.6 37.5)"/>
-      <rect fill="#0f4c24" x="51" y="33" width="5.2" height="9" rx="2.6" transform="rotate(6 53.6 37.5)"/>
-      <path d="M43 47c2.2 2 6.8 2 9 0" fill="none" stroke="#0f4c24" stroke-width="2.8" stroke-linecap="round"/>
-    </svg>`,
-    surging: `<svg class="xbutton-vel-ic xbutton-vm-surging" viewBox="0 0 88 80" width="18" height="16" aria-hidden="true">
-      <g class="xbutton-vm-jet">
-        <path fill="#ef4444" d="M27 51c-10 3.5-19 12-20 24 11-1 20-7.5 25-17.5Z"/>
-        <path fill="#f97316" d="M26 53.5c-7.5 2.6-14 8.5-15 17 8-.9 14.5-5.5 18.5-12.5Z"/>
-        <path fill="#fde047" d="M25.5 56c-4.8 1.8-9 5.5-9.5 11 5.2-.6 9.5-3.6 12-8Z"/>
-      </g>
-      <path fill="#dc2626" d="M23 42c-7 2-12 7-13 13 6-1 11-3.5 14-7.5Z"/>
-      <path fill="#ef4444" d="M72 42c7 2 12 7 13 13-6-1-11-3.5-14-7.5Z"/>
-      <path fill="#ef4444" d="M48 3c5 4 8.5 9 9.6 14.5-6.2-2.2-13-2.2-19.2 0C39.5 12 43 7 48 3Z"/>
-      <path fill="#e2e8f0" d="M48 15c5.2 0 9.7 2.9 11.7 7.1 4.8-.6 9.7 1.6 12.2 5.9 2.4 4.2 1.9 9.2-.9 12.9 3.7 3.1 4.8 8.3 2.3 12.7-2.5 4.4-7.7 6.6-12.7 5.5-2.4 4.2-7.1 7-12.6 7-5.4 0-10.1-2.7-12.5-6.9-5 1.1-10.2-1.1-12.7-5.6-2.4-4.3-1.4-9.5 2.3-12.6-2.9-3.7-3.3-8.7-1-12.9 2.5-4.3 7.4-6.5 12.2-5.9C38.3 17.9 42.8 15 48 15Z"/>
-      <path fill="#94a3b8" fill-opacity="0.55" d="M71.9 28c2.4 4.2 1.9 9.2-.9 12.9 3.7 3.1 4.8 8.3 2.3 12.7-2.5 4.4-7.7 6.6-12.7 5.5-2.4 4.2-7.1 7-12.6 7-5.4 0-10.1-2.7-12.5-6.9-4.5 1-9.2-.8-11.8-4.5 4.5 2.4 9.9 3.2 15.6 2.4 14.5-2 25.8-13.2 28-27.3 1.6-.9 3.2-1.4 4.6-1.8Z"/>
-      <circle fill="#A78BFA" stroke="#0f172a" stroke-width="2.2" cx="40" cy="36" r="5"/>
-      <circle fill="#A78BFA" stroke="#0f172a" stroke-width="2.2" cx="56" cy="36" r="5"/>
-      <circle fill="#ffffff" cx="38.5" cy="34.4" r="1.6"/>
-      <circle fill="#ffffff" cx="54.5" cy="34.4" r="1.6"/>
-      <path d="M42.5 46.5c2.6 2.7 8.4 2.7 11 0" fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
-    </svg>`,
-    viral: `<svg class="xbutton-vel-ic xbutton-vm-viral" viewBox="0 0 88 80" width="18" height="16" aria-hidden="true">
-      <g class="xbutton-vm-flame">
-        <path fill="#dc2626" d="M48 0c7 7 10 12.5 7.2 19 3.8-2.8 6-6 6.8-9.8 6 5.2 8.6 12.2 5 19.6-7.5-4.2-24.5-4.2-31.5 0-3.5-6.8-.6-14.6 6.2-19.3 0 3.5 1.4 5.9 3.7 7.4C43.2 10.4 45 5.2 48 0Z"/>
-        <path fill="#f97316" d="M48 6c4.2 4.6 6 8.2 4.4 12.6 2.3-1.7 3.7-3.8 4.2-6.2 3.8 3.4 5.2 7.8 3 12.6-4.8-2.6-15.4-2.6-19.8 0-2.2-4.4-.3-9.4 3.8-12.4 0 2.2.9 3.8 2.4 4.8C45 12.8 46.2 9.4 48 6Z"/>
-        <path fill="#fde047" d="M48 12c2.2 2.6 3.2 4.8 2.2 7.4 2 1.8 2.6 4.4 1.4 7-2.6-1.4-8.2-1.4-10.6 0-1.2-2.4-.2-5.2 2-6.8 1.8-2.2 3.4-4.8 5-7.6Z"/>
-      </g>
-      <path class="xbutton-vm-star" fill="#fde047" d="M13 18 15.2 23.8 21 26 15.2 28.2 13 34 10.8 28.2 5 26 10.8 23.8Z"/>
-      <path class="xbutton-vm-star2" fill="#fde047" d="M77 14 78.7 18.8 83.5 20.5 78.7 22.2 77 27 75.3 22.2 70.5 20.5 75.3 18.8Z"/>
-      <path fill="#f97316" d="M48 16c5.2 0 9.7 2.9 11.7 7.1 4.8-.6 9.7 1.6 12.2 5.9 2.4 4.2 1.9 9.2-.9 12.9 3.7 3.1 4.8 8.3 2.3 12.7-2.5 4.4-7.7 6.6-12.7 5.5-2.4 4.2-7.1 7-12.6 7-5.4 0-10.1-2.7-12.5-6.9-5 1.1-10.2-1.1-12.7-5.6-2.4-4.3-1.4-9.5 2.3-12.6-2.9-3.7-3.3-8.7-1-12.9 2.5-4.3 7.4-6.5 12.2-5.9C38.3 18.9 42.8 16 48 16Z"/>
-      <ellipse fill="#fde047" fill-opacity="0.45" cx="48" cy="46" rx="18" ry="13"/>
-      <rect fill="#18181b" stroke="#fde047" stroke-width="2" x="33" y="31" width="12.5" height="9" rx="3"/>
-      <rect fill="#18181b" stroke="#fde047" stroke-width="2" x="49.5" y="31" width="12.5" height="9" rx="3"/>
-      <path d="M45.5 35h4" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
-      <path fill="#ffffff" d="M41 45.5h14c-.7 5.2-3.6 8.3-7 8.3s-6.3-3.1-7-8.3Z"/>
-    </svg>`,
-  };
-
-
-
-  const AI_ENGINE_SPIRITS = {
-    grok: `<svg class="xbutton-eng-spirit xbutton-eng-grok" viewBox="0 0 112 76" width="72" height="49" aria-hidden="true">
-      <ellipse cx="56" cy="67" rx="44" ry="5" fill="#0f172a" fill-opacity="0.13"/>
-      <path fill="#f5b301" d="M13 10 14.8 14.8 19.6 16.6 14.8 18.4 13 23.2 11.2 18.4 6.4 16.6 11.2 14.8Z"/>
-      <circle fill="#38bdf8" fill-opacity="0.7" cx="25" cy="9" r="2.2"/>
-      <g transform="translate(80 35)">
-        <circle cx="0" cy="0" r="22" fill="#0f1419" stroke="#475569" stroke-width="2"/>
-        <circle cx="0" cy="0" r="19" fill="none" stroke="#1e293b" stroke-width="1"/>
-        <path d="M-8.8 10.2 L9.4 -10.8" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>
-        <path d="M9.6 -5.2 A11.2 11.2 0 1 1 -6.2 -9.4" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
-      </g>
-      <g transform="translate(35 45) rotate(-18)">
-        <g transform="scale(0.82) translate(-48 -39)">
-          <path fill="#A78BFA" d="M48 11c5.2 0 9.7 3 11.7 7.4 4.8-.6 9.7 1.7 12.2 6.1 2.4 4.3 1.9 9.5-.9 13.3 3.7 3.2 4.8 8.6 2.3 13.1-2.5 4.6-7.7 6.8-12.7 5.7-2.4 4.4-7.1 7.2-12.6 7.2-5.4 0-10.1-2.8-12.5-7.1-5 1.1-10.2-1.2-12.7-5.8-2.4-4.5-1.4-9.8 2.3-13-2.9-3.8-3.3-9-1-13.3 2.5-4.4 7.4-6.7 12.2-6.1C38.3 14 42.8 11 48 11Z"/>
-          <path fill="#0284c7" fill-opacity="0.34" d="M71.9 24.5c2.4 4.3 1.9 9.5-.9 13.3 3.7 3.2 4.8 8.6 2.3 13.1-2.5 4.6-7.7 6.8-12.7 5.7-2.4 4.4-7.1 7.2-12.6 7.2-5.4 0-10.1-2.8-12.5-7.1-4.5 1-9.2-.8-11.8-4.5 4.5 2.4 9.8 3.2 15.5 2.4 14.3-2 25.4-13.1 27.6-27.1 1.7-1 3.5-1.4 5.1-3Z"/>
-          <ellipse fill="#bae6fd" fill-opacity="0.48" cx="35" cy="24" rx="5.2" ry="3" transform="rotate(-22 35 24)"/>
-          <ellipse fill="#fb7185" fill-opacity="0.42" cx="33" cy="43" rx="4.2" ry="2.5"/>
-          <ellipse fill="#fb7185" fill-opacity="0.42" cx="62" cy="43" rx="4.2" ry="2.5"/>
-          <path d="M36.5 36.5c2.2-3 5.8-3 8 0" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="M51.5 36.5c2.2-3 5.8-3 8 0" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="M43.5 45.5c2.2 2.2 6.8 2.2 9 0" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
-          <path d="M26 48c-4.2 3.2-5 7.6-2.5 10.6 2.2 2.6 6 2.2 8.2-.4" fill="none" stroke="#A78BFA" stroke-width="7.2" stroke-linecap="round"/>
-          <path d="M68 42c6.5-1.5 11.2-5.5 12.6-10" fill="none" stroke="#A78BFA" stroke-width="7.2" stroke-linecap="round"/>
-        </g>
-      </g>
-    </svg>`,
-    custom: `<svg class="xbutton-eng-spirit xbutton-eng-custom" viewBox="0 0 112 76" width="72" height="49" aria-hidden="true">
-      <ellipse cx="56" cy="67" rx="44" ry="5" fill="#0f172a" fill-opacity="0.13"/>
-      <path fill="#fde047" d="M13 11 14.8 15.6 19.4 17.4 14.8 19.2 13 23.8 11.2 19.2 6.6 17.4 11.2 15.6Z"/>
-      <g>
-        <rect x="57" y="13" width="44" height="43" rx="9" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
-        <circle cx="65.5" cy="21" r="2" fill="#ef4444"/>
-        <circle cx="72.5" cy="21" r="2" fill="#fbbf24"/>
-        <circle cx="79.5" cy="21" r="2" fill="#22c55e"/>
-        <path d="M68.5 31c-2.5 0-3 1.5-3 3.2v2c0 1.4-1 2.2-2.2 2.4 1.2.2 2.2 1 2.2 2.4v2c0 1.7.5 3.2 3 3.2" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M89.5 31c2.5 0 3 1.5 3 3.2v2c0 1.4 1 2.2 2.2 2.4-1.2.2-2.2 1-2.2 2.4v2c0 1.7-.5 3.2-3 3.2" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
-        <rect x="73" y="34.5" width="12" height="2.8" rx="1.4" fill="#fbbf24"/>
-        <rect x="73" y="40.5" width="9" height="2.8" rx="1.4" fill="#a78bfa"/>
-      </g>
-      <g transform="translate(36 42) scale(0.74) translate(-48 -39)">
-        <path fill="#8b5cf6" d="M48 11c5.2 0 9.7 3 11.7 7.4 4.8-.6 9.7 1.7 12.2 6.1 2.4 4.3 1.9 9.5-.9 13.3 3.7 3.2 4.8 8.6 2.3 13.1-2.5 4.6-7.7 6.8-12.7 5.7-2.4 4.4-7.1 7.2-12.6 7.2-5.4 0-10.1-2.8-12.5-7.1-5 1.1-10.2-1.2-12.7-5.8-2.4-4.5-1.4-9.8 2.3-13-2.9-3.8-3.3-9-1-13.3 2.5-4.4 7.4-6.7 12.2-6.1C38.3 14 42.8 11 48 11Z"/>
-        <path fill="#7c3aed" fill-opacity="0.45" d="M71.9 24.5c2.4 4.3 1.9 9.5-.9 13.3 3.7 3.2 4.8 8.6 2.3 13.1-2.5 4.6-7.7 6.8-12.7 5.7-2.4 4.4-7.1 7.2-12.6 7.2-5.4 0-10.1-2.8-12.5-7.1-4.5 1-9.2-.8-11.8-4.5 4.5 2.4 9.8 3.2 15.5 2.4 14.3-2 25.4-13.1 27.6-27.1 1.7-1 3.5-1.4 5.1-3Z"/>
-        <rect fill="#ffffff" x="35.5" y="30" width="5.2" height="8.8" rx="2.6"/>
-        <rect fill="#ffffff" x="54.3" y="30" width="5.2" height="8.8" rx="2.6"/>
-        <circle fill="#e0f2fe" fill-opacity="0.22" stroke="#1e1b4b" stroke-width="2.8" cx="38" cy="34.5" r="8.2"/>
-        <circle fill="#e0f2fe" fill-opacity="0.22" stroke="#1e1b4b" stroke-width="2.8" cx="57" cy="34.5" r="8.2"/>
-        <path d="M46.2 34.5h2.6" stroke="#1e1b4b" stroke-width="2.8" stroke-linecap="round"/>
-        <path d="M42.5 48c2.4 2.4 7.2 2.4 9.6 0" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
-      </g>
-      <g transform="translate(56 49) rotate(-14)">
-        <circle cx="0" cy="0" r="6" fill="#fbbf24" stroke="#b45309" stroke-width="1.8"/>
-        <circle cx="-0.5" cy="0" r="2.2" fill="#ffffff"/>
-        <path d="M5.5 0h13v3.8h-3V1.8h-2.5v2h-2.6V1.8H5.5Z" fill="#fbbf24" stroke="#b45309" stroke-width="1.4" stroke-linejoin="round"/>
-      </g>
-    </svg>`,
-  };
-
+  /* 小精灵 SVG 统一来自 mascots.js（X 轮廓 · 单色圆润版）；导出名与 class 钩子保持不变 */
+  const MASCOT_CLOUD_SVG = M.MASCOT_MAIN;
+  const MASCOT_MINI_SVG = M.MASCOT_MINI;
+  const SCHOLAR_MASCOT_SVG = M.MASCOT_SCHOLAR;
+  const VELOCITY_MASCOT_SVGS = M.VELOCITY;
+  const AI_ENGINE_SPIRITS = M.ENGINES;
 
   function renderVelocityBadgeInner(insight) {
     const ins = insight || {};

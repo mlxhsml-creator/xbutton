@@ -303,9 +303,10 @@ test('view 渲染三档小精灵流速徽章、悬停迷你仪表盘与爆款拆
     assert.ok(badgeHtml.includes(`xbutton-vm-${tier}`));
     assert.ok(badgeHtml.includes('2.4K/h'));
   }
-  assert.ok(V.VELOCITY_MASCOT_SVGS.sprout.includes('#4ade80') && V.VELOCITY_MASCOT_SVGS.sprout.includes('#16a34a'));
-  assert.ok(V.VELOCITY_MASCOT_SVGS.surging.includes('#e2e8f0') && V.VELOCITY_MASCOT_SVGS.surging.includes('#ef4444') && V.VELOCITY_MASCOT_SVGS.surging.includes('#fde047'));
-  assert.ok(V.VELOCITY_MASCOT_SVGS.viral.includes('#dc2626') && V.VELOCITY_MASCOT_SVGS.viral.includes('#f97316') && V.VELOCITY_MASCOT_SVGS.viral.includes('#fde047'));
+  // X 轮廓 · 单色圆润版：本体各一个纯色，点缀色只用于闪电/火焰/镜框
+  assert.ok(V.VELOCITY_MASCOT_SVGS.sprout.includes('#4ade80') && !V.VELOCITY_MASCOT_SVGS.sprout.includes('#16a34a'));
+  assert.ok(V.VELOCITY_MASCOT_SVGS.surging.includes('#fbbf24') && V.VELOCITY_MASCOT_SVGS.surging.includes('#1e1b4b'));
+  assert.ok(V.VELOCITY_MASCOT_SVGS.viral.includes('#fb923c') && V.VELOCITY_MASCOT_SVGS.viral.includes('#ef4444') && V.VELOCITY_MASCOT_SVGS.viral.includes('#fbbf24'));
 
   const tweet = {
     id: '555',
