@@ -1,7 +1,7 @@
 X按钮使用说明
 
 一、安装
-1. 下载并解压 XButton-0.1.34.zip。
+1. 下载并解压 XButton-0.1.35.zip。
 2. 打开 chrome://extensions/。
 3. 开启右上角“开发者模式”。
 4. 点击“加载已解压的扩展程序”。
@@ -63,5 +63,5 @@ Excel 打不开：不要修改文件扩展名，推荐用 Excel、WPS 或 LibreO
 更新前建议导出需要保留的表格。
 
 配套图片
-1. settings.png：小精灵设置页
+1. settings.png：小精灵设置页（小精灵为圆角 X 单色圆润造型）
 2. review.png：评论区待回复审查弹窗

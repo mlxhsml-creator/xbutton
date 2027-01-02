@@ -1,6 +1,6 @@
 {
   "name": "xbutton",
-  "version": "0.1.34",
+  "version": "0.1.35",
   "private": true,
   "description": "X按钮 (XButton): X Creator Rewards earnings estimator, verified views tracker & top posts analyzer Chrome extension (local-only)",
   "license": "AGPL-3.0-only",
